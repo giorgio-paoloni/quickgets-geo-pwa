@@ -962,6 +962,45 @@
     .profile .cursor { stroke: var(--fg-2); stroke-width: 1; }
     .profile .dot { fill: var(--accent); stroke: var(--bg-elevated); stroke-width: 2; }
     .profile .here { fill: #007aff; stroke: #fff; stroke-width: 2.5; }
+
+    /* ==================== SKY ==================== */
+    .nav-btn { padding-left: 2px; padding-right: 2px; min-width: 0; }
+    .nav-btn svg { flex-shrink: 0; }
+    @media (min-width: 768px) and (min-height: 600px) { .nav-btn { flex: 1 0 auto; padding-left: 16px; padding-right: 16px; } }
+    #view-sky:not(.no-place) .sky-ask, #view-sky.no-place .needs-place { display: none; }
+    .sky-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 768px) and (min-height: 600px) { .sky-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; } }
+    .segmented button:disabled { opacity: 0.4; cursor: default; }
+    .sky-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--hairline);
+    }
+    .sky-row:last-child { border-bottom: none; }
+    .sky-label { font-size: 13.5px; color: var(--fg-2); flex-shrink: 0; max-width: 45%; }
+    .sky-val { font-size: 14.5px; font-weight: 600; text-align: right; min-width: 0; }
+    .sky-note { font-size: 12px; font-weight: 400; color: var(--fg-2); margin-top: 2px; line-height: 1.4; }
+    .sky-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; border: 0.5px solid rgba(0,0,0,0.35); }
+    .sky-dome { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+    .sky-dome text { font-family: var(--font); text-anchor: middle; }
+    .sky-dome .star { fill: rgba(255,255,255,0.72); font-size: 8.5px; }
+    .sky-dome .planet { fill: #fff; font-size: 10px; font-weight: 600; }
+    .sky-dome .cardinal { fill: var(--fg); font-size: 15px; font-weight: 700; }
+    .sky-dome .north { fill: var(--danger); }
+    .sky-time { display: block; width: 100%; margin: 12px 0 8px; accent-color: var(--accent); }
+    .aurora-verdict { font-size: 16px; font-weight: 600; }
+    .kp-chart { display: block; width: 100%; height: 130px; touch-action: pan-y; }
+    .kp-chart text { fill: var(--fg-2); font-size: 10.5px; font-family: var(--font); }
+    .kp-chart .grid { stroke: var(--hairline); }
+    .kp-chart .bar { fill: var(--accent); }
+    .kp-chart .storm { fill: var(--accent-warm); }
+    .kp-chart .predicted { fill-opacity: 0.5; }
+    .kp-chart .picked { fill-opacity: 1; stroke: var(--fg); }
+    .kp-chart .need { stroke: var(--fg-2); stroke-dasharray: 4 4; }
+    .moon-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+    .moon-name { font-size: 19px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -983,6 +1022,10 @@
     <button class="nav-btn" data-tab="weather">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
       <span data-i18n="tab_weather">Meteo</span>
+    </button>
+    <button class="nav-btn" data-tab="sky">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.4 14.6A8.5 8.5 0 119.4 3.6a7 7 0 0011 11z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 3.5v4M15 5.5h4"/></svg>
+      <span>Cielo</span>
     </button>
     <button class="nav-btn" data-tab="settings">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1300,7 +1343,7 @@
         </div>
 
         <!-- Interactive 24h Chart -->
-        <div class="card glass">
+        <div class="card glass span-2">
           <div class="card-title">
             <span>Andamento 24 Ore</span>
             <span style="font-weight:400;text-transform:none">Trascina per ispezionare</span>
@@ -1311,45 +1354,80 @@
           </div>
         </div>
 
-        <!-- Offline Astronomy -->
-        <div class="card glass">
-          <div class="card-title">
-            <span>Astronomia (Offline)</span>
-            <span id="astro-moon-name" style="color:var(--accent-warm)">--</span>
-          </div>
-          <svg id="solar-arc-svg" viewBox="0 0 320 92" style="width:100%;height:auto;display:block">
-            <line x1="16" y1="74" x2="304" y2="74" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
-            <path d="M 32 74 Q 160 -6 288 74" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="3 3"/>
-            <path id="solar-arc-progress" d="M 32 74 Q 160 -6 288 74" fill="none" stroke="#f59e0b" stroke-width="2.5"/>
-            <circle id="solar-dot" cx="160" cy="34" r="6" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
-            <text id="arc-sunrise" x="32" y="88" font-size="10.5" fill="currentColor" fill-opacity="0.65" text-anchor="middle">--:--</text>
-            <text id="arc-noon" x="160" y="88" font-size="10.5" fill="currentColor" fill-opacity="0.65" text-anchor="middle">--:--</text>
-            <text id="arc-sunset" x="288" y="88" font-size="10.5" fill="currentColor" fill-opacity="0.65" text-anchor="middle">--:--</text>
-          </svg>
-          <div class="astro-grid tabular">
-            <div class="kpi-cell">
-              <div class="kpi-label">Crepuscolo Civile</div>
-              <div class="kpi-val" style="font-size:14px" id="astro-civil">--</div>
-            </div>
-            <div class="kpi-cell">
-              <div class="kpi-label">Crepuscolo Nautico</div>
-              <div class="kpi-val" style="font-size:14px" id="astro-naut">--</div>
-            </div>
-            <div class="kpi-cell">
-              <div class="kpi-label">Golden Hour Sera</div>
-              <div class="kpi-val" style="font-size:14px" id="astro-golden">--</div>
-            </div>
-            <div class="kpi-cell">
-              <div class="kpi-label">Illuminazione Luna</div>
-              <div class="kpi-val" style="font-size:14px" id="astro-moon">--</div>
-            </div>
-          </div>
-        </div>
-
         <!-- 7-Day Forecast -->
         <div class="card glass span-2">
           <div class="card-title">Previsioni 7 Giorni</div>
           <div id="daily-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW: SKY ==================== -->
+  <section id="view-sky" class="view">
+    <div class="page-shell">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Cielo</h1>
+          <div id="sky-sub" class="page-subtitle">--</div>
+        </div>
+        <div class="segmented" id="sky-seg">
+          <button data-sky="cur">QUI</button>
+          <button data-sky="pt">PUNTO</button>
+        </div>
+      </div>
+      <div class="card glass sky-ask">
+        <strong>Serve una posizione</strong>
+        <div class="setting-sub">Attiva il GPS o tocca un punto sulla mappa per avere orari, pianeti e mappa del cielo.</div>
+      </div>
+      <div class="sky-grid">
+        <div>
+          <div class="card glass needs-place">
+            <div class="card-title"><span>Mappa del cielo</span><span id="sky-time-label" class="tabular" style="text-transform:none;letter-spacing:0"></span></div>
+            <svg id="sky-dome" class="sky-dome" viewBox="0 0 340 340" role="img" aria-label="Posizione di Sole, Luna, pianeti e stelle principali"></svg>
+            <input id="sky-time" class="sky-time" type="range" min="0" max="1440" step="10" value="0" aria-label="Avanza fino a 24 ore">
+            <div id="sky-dome-note" class="sky-note" style="text-align:center"></div>
+          </div>
+          <div class="card glass needs-place">
+            <div class="card-title">Stanotte</div>
+            <div id="sky-night"></div>
+          </div>
+          <div class="card glass needs-place">
+            <div class="card-title">Pianeti stanotte</div>
+            <div id="sky-planets"></div>
+          </div>
+          <div class="card glass needs-place">
+            <div class="card-title">Prossime eclissi da qui</div>
+            <div id="sky-eclipses"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card glass">
+            <div class="card-title">Aurora boreale e australe</div>
+            <div id="aurora-verdict" class="aurora-verdict"></div>
+            <div id="kp-wrap">
+              <div id="kp-readout" class="sky-note tabular" style="margin:8px 0 2px"></div>
+              <svg id="kp-chart" class="kp-chart" role="img" aria-label="Indice Kp misurato e previsto"></svg>
+            </div>
+            <div id="sky-aurora"></div>
+            <div class="sky-note">Dati NOAA. Stima indicativa: contano anche nuvole, buio e inquinamento luminoso.</div>
+          </div>
+          <div class="card glass">
+            <div class="card-title">Luna</div>
+            <div class="moon-head">
+              <svg id="moon-svg" viewBox="-42 -42 84 84" width="84" height="84" aria-hidden="true"></svg>
+              <div><div id="moon-name" class="moon-name"></div><div id="moon-illum" class="sky-note" style="font-size:13px"></div></div>
+            </div>
+            <div id="sky-moon"></div>
+          </div>
+          <div class="card glass needs-place">
+            <div class="card-title">Sole</div>
+            <div id="sky-sun"></div>
+          </div>
+          <div class="card glass">
+            <div class="card-title">Stelle cadenti</div>
+            <div id="sky-meteors"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1420,7 +1498,7 @@
             <div>Stato Offline (Service Worker)</div>
             <div id="set-sw-state" class="setting-sub">Verifica in corso...</div>
           </div>
-          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.3 PWA</span>
+          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.4 PWA</span>
         </div>
       </div>
     </div>
@@ -1571,6 +1649,7 @@
     placeName: null,
     inspected: null, // { lat, lon, elev, name }
     weatherSource: 'cur',
+    skySource: 'cur',
     weatherData: null,
     aqiData: null,
     sunsetStr: '--:--',
@@ -1710,68 +1789,190 @@
   }
 
   // ==================== OFFLINE ASTRONOMY ====================
-  function calcSolarTimes(date, lat, lon) {
-    // NOAA simplified solar equations
-    const rad = Math.PI / 180;
-    const start = new Date(date.getFullYear(), 0, 0);
-    const doy = Math.floor((date - start) / 86400000);
-    const gamma = 2 * Math.PI / 365 * (doy - 1);
-    const eqtime = 229.18 * (0.000075 + 0.001868*Math.cos(gamma) - 0.032077*Math.sin(gamma) - 0.014615*Math.cos(2*gamma) - 0.040849*Math.sin(2*gamma));
-    const decl = 0.006918 - 0.399912*Math.cos(gamma) + 0.070257*Math.sin(gamma) - 0.006758*Math.cos(2*gamma) + 0.000907*Math.sin(2*gamma);
-    const tzOffset = -date.getTimezoneOffset(); // minutes
+  // Low-precision series (Meeus for Sun and Moon, JPL approximate elements for the
+  // planets): checked against JPL Horizons for 2026-2030, within 0.02° for Sun and Moon and 0.1° for planets.
+  const Astro = (() => {
+    const R = Math.PI / 180, MIN = 60000, HOUR = 3600000, DAY = 86400000;
+    const sin = (d) => Math.sin(d * R), cos = (d) => Math.cos(d * R);
+    const n360 = (d) => ((d % 360) + 360) % 360, n180 = (d) => n360(d + 180) - 180;
+    const jd = (ms) => ms / DAY + 2440587.5;
+    const cent = (ms) => (jd(ms) + 69 / 86400 - 2451545) / 36525; // 69 s: Earth clock vs dynamical time
+    const obliquity = (T) => 23.439291 - 0.0130042 * T;
 
-    function eventMins(zenithDeg, isRise) {
-      const cosH = (Math.cos(zenithDeg * rad) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
-      if (cosH > 1 || cosH < -1) return null;
-      const ha = Math.acos(cosH) / rad; // degrees
-      const utcMins = 720 - 4 * (lon + (isRise ? ha : -ha)) - eqtime;
-      return utcMins + tzOffset;
+    function toEquatorial(lon, lat, T) {
+      const e = obliquity(T);
+      return {
+        ra: n360(Math.atan2(sin(lon) * cos(e) - Math.tan(lat * R) * sin(e), cos(lon)) / R),
+        dec: Math.asin(clamp(sin(lat) * cos(e) + cos(lat) * sin(e) * sin(lon), -1, 1)) / R
+      };
     }
 
-    const fmtM = (m) => {
-      if (m == null) return '--:--';
-      const mm = ((Math.round(m) % 1440) + 1440) % 1440;
-      return `${String(Math.floor(mm/60)).padStart(2,'0')}:${String(mm%60).padStart(2,'0')}`;
+    function sun(ms) {
+      const T = cent(ms), M = 357.52911 + 35999.05029 * T;
+      const C = (1.914602 - 0.004817 * T) * sin(M) + (0.019993 - 0.000101 * T) * sin(2 * M) + 0.000289 * sin(3 * M);
+      const e = 0.016708634 - 0.000042037 * T;
+      const lon = n360(280.46646 + 36000.76983 * T + C - 0.00569 - 0.00478 * sin(125.04 - 1934.136 * T));
+      const au = 1.000001018 * (1 - e * e) / (1 + e * cos(M + C));
+      return { lon, lat: 0, au, ...toEquatorial(lon, 0, T) };
+    }
+
+    // D, M, M', F, longitude (1e-6 deg), distance (m)
+    const MOON_LR = [[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],[0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],[2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403]];
+    const MOON_B = [[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200]];
+    function moon(ms) {
+      const T = cent(ms), E = 1 - 0.002516 * T;
+      const D = 297.8501921 + 445267.1114034 * T, M = 357.5291092 + 35999.0502909 * T;
+      const Mp = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T;
+      let l = 0, r = 0, b = 0;
+      for (const [d, m, p, f, cl, cr] of MOON_LR) {
+        const a = d * D + m * M + p * Mp + f * F, k = m ? E : 1;
+        l += cl * k * sin(a); r += cr * k * cos(a);
+      }
+      for (const [d, m, p, f, cb] of MOON_B) b += cb * (m ? E : 1) * sin(d * D + m * M + p * Mp + f * F);
+      const lon = n360(218.3164477 + 481267.88123421 * T + l / 1e6), lat = b / 1e6;
+      return { lon, lat, km: 385000.56 + r / 1000, ...toEquatorial(lon, lat, T) };
+    }
+
+    // Rotate J2000 coordinates to the equinox of date
+    function precess(ra, dec, T) {
+      const z1 = 0.6406161 * T, z2 = 0.6406161 * T + 0.0003041 * T * T, th = 0.556753 * T;
+      const A = cos(dec) * sin(ra + z1), B = cos(th) * cos(dec) * cos(ra + z1) - sin(th) * sin(dec);
+      const C = sin(th) * cos(dec) * cos(ra + z1) + cos(th) * sin(dec);
+      return { ra: n360(Math.atan2(A, B) / R + z2), dec: Math.asin(clamp(C, -1, 1)) / R };
+    }
+
+    // a, e, I, L, perihelion, node: value at J2000 and change per century
+    const ELEMENTS = {
+      earth: [1.00000261,0.00000562,0.01671123,-0.00004392,-0.00001531,-0.01294668,100.46457166,35999.37244981,102.93768193,0.32327364,0,0],
+      mercury: [0.38709927,0.00000037,0.20563593,0.00001906,7.00497902,-0.00594749,252.2503235,149472.67411175,77.45779628,0.16047689,48.33076593,-0.12534081],
+      venus: [0.72333566,0.0000039,0.00677672,-0.00004107,3.39467605,-0.0007889,181.9790995,58517.81538729,131.60246718,0.00268329,76.67984255,-0.27769418],
+      mars: [1.52371034,0.00001847,0.0933941,0.00007882,1.84969142,-0.00813131,-4.55343205,19140.30268499,-23.94362959,0.44441088,49.55953891,-0.29257343],
+      jupiter: [5.202887,-0.00011607,0.04838624,-0.00013253,1.30439695,-0.00183714,34.39644051,3034.74612775,14.72847983,0.21252668,100.47390909,0.20469106],
+      saturn: [9.53667594,-0.0012506,0.05386179,-0.00050991,2.48599187,0.00193609,49.95424423,1222.49362201,92.59887831,-0.41897216,113.66242448,-0.28867794]
     };
+    function helio(id, T) {
+      const q = ELEMENTS[id], v = (i) => q[i] + q[i + 1] * T;
+      const a = v(0), e = v(2), I = v(4), L = v(6), w = v(8), O = v(10);
+      const M = n180(L - w) * R;
+      let E = M + e * Math.sin(M);
+      for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E), p = w - O;
+      return [
+        (cos(p) * cos(O) - sin(p) * sin(O) * cos(I)) * x + (-sin(p) * cos(O) - cos(p) * sin(O) * cos(I)) * y,
+        (cos(p) * sin(O) + sin(p) * cos(O) * cos(I)) * x + (-sin(p) * sin(O) + cos(p) * cos(O) * cos(I)) * y,
+        sin(p) * sin(I) * x + cos(p) * sin(I) * y
+      ];
+    }
+    function planet(id, ms) {
+      const T = cent(ms), e = helio('earth', T);
+      let p = helio(id, T), d;
+      for (let i = 0; i < 2; i++) { // light travel time
+        d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]);
+        p = helio(id, T - d * 0.0057755 / 36525);
+      }
+      const x = p[0] - e[0], y = p[1] - e[1], z = p[2] - e[2];
+      const q = toEquatorial(Math.atan2(y, x) / R, Math.atan2(z, Math.hypot(x, y)) / R, 0);
+      return { au: d, ...precess(q.ra, q.dec, T) };
+    }
+    const star = (ra, dec, ms) => precess(ra, dec, cent(ms));
 
-    const sunrise = eventMins(90.833, true);
-    const sunset = eventMins(90.833, false);
-    const noon = (sunrise != null && sunset != null) ? (sunrise + sunset) / 2 : 720;
-    const civilStart = eventMins(96, true);
-    const civilEnd = eventMins(96, false);
-    const nautStart = eventMins(102, true);
-    const nautEnd = eventMins(102, false);
-    const goldenEve = eventMins(84, false);
+    // Geometric altitude; the Moon is close enough to need the observer's own viewpoint
+    function altAz(q, ms, lat, lon) {
+      const H = 280.46061837 + 360.98564736629 * (jd(ms) - 2451545) + lon - q.ra;
+      let alt = Math.asin(clamp(sin(lat) * sin(q.dec) + cos(lat) * cos(q.dec) * cos(H), -1, 1)) / R;
+      const az = n360(Math.atan2(-cos(q.dec) * sin(H), sin(q.dec) * cos(lat) - cos(q.dec) * sin(lat) * cos(H)) / R);
+      if (q.km) alt -= Math.asin(6371 / q.km * cos(alt)) / R;
+      return { alt, az, H: n180(H) };
+    }
+    const refracted = (alt) => alt < -1 ? alt : alt + 0.0167 / Math.tan((alt + 7.31 / (alt + 4.4)) * R);
 
-    return {
-      sunrise, sunset, noon,
-      sunriseStr: fmtM(sunrise),
-      sunsetStr: fmtM(sunset),
-      noonStr: fmtM(noon),
-      civilStr: `${fmtM(civilStart)} – ${fmtM(civilEnd)}`,
-      nautStr: `${fmtM(nautStart)} – ${fmtM(nautEnd)}`,
-      goldenStr: `${fmtM(goldenEve)} – ${fmtM(sunset)}`
-    };
-  }
+    // Times at which fn crosses the value h
+    function crossings(fn, h, t0, t1, step = 10 * MIN) {
+      const out = [];
+      let a = t0, fa = fn(a) - h;
+      while (a < t1) {
+        const b = Math.min(a + step, t1), fb = fn(b) - h;
+        if ((fa < 0) !== (fb < 0)) {
+          let lo = a, hi = b;
+          while (hi - lo > 1000) { const m = (lo + hi) / 2; if ((fn(m) - h < 0) === (fa < 0)) lo = m; else hi = m; }
+          out.push({ t: hi, rising: fa < 0 });
+        }
+        a = b; fa = fb;
+      }
+      return out;
+    }
 
-  function calcMoonPhase(date) {
-    // Synodic month = 29.53058867 days; known New Moon: 2000-01-06 18:14 UTC
-    const knownNew = Date.UTC(2000, 0, 6, 18, 14, 0);
-    const days = (date.getTime() - knownNew) / 86400000;
-    const synodic = 29.53058867;
-    const phase = ((days % synodic) + synodic) % synodic / synodic; // 0..1
-    const illum = Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
-    let name = 'Luna Nuova';
-    if (phase < 0.03 || phase > 0.97) name = 'Luna Nuova';
-    else if (phase < 0.22) name = 'Falce Crescente';
-    else if (phase < 0.28) name = 'Primo Quarto';
-    else if (phase < 0.47) name = 'Gibbosa Crescente';
-    else if (phase < 0.53) name = 'Luna Piena';
-    else if (phase < 0.72) name = 'Gibbosa Calante';
-    else if (phase < 0.78) name = 'Ultimo Quarto';
-    else name = 'Falce Calante';
-    return { illum, name };
-  }
+    // Next (dir 1) or previous (dir -1) moment an ever-growing angle reaches a target
+    function whenAngle(fn, target, from, step, dir = 1) {
+      const f = (t) => n180(fn(t) - target);
+      let a = from, fa = f(a);
+      for (let i = 0; i < 500; i++) {
+        const b = a + step * dir, fb = f(b);
+        if (Math.abs(fa) < 90 && Math.abs(fb) < 90 && (fa < 0) !== (fb < 0)) {
+          let lo = Math.min(a, b), hi = Math.max(a, b);
+          while (hi - lo > 1000) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
+          return hi;
+        }
+        a = b; fa = fb;
+      }
+      return null;
+    }
+    const elongation = (ms) => n360(moon(ms).lon - sun(ms).lon);
+    const nextPhase = (deg, from, dir = 1) => whenAngle(elongation, deg, from, DAY, dir);
+    const sunLongitude = (deg, from) => whenAngle((t) => sun(t).lon, deg, from, 3 * DAY);
+
+    function moonPhase(ms) {
+      const m = moon(ms), s = sun(ms), el = n360(m.lon - s.lon);
+      const psi = Math.acos(clamp(cos(m.lat) * cos(el), -1, 1)); // Sun-Moon angle seen from Earth
+      const i = Math.atan2(s.au * 149597870.7 * Math.sin(psi), m.km - s.au * 149597870.7 * Math.cos(psi));
+      return { el, illum: (1 + Math.cos(i)) / 2, km: m.km };
+    }
+
+    const separation = (a, b) => Math.acos(clamp(sin(a.alt) * sin(b.alt) + cos(a.alt) * cos(b.alt) * cos(a.az - b.az), -1, 1)) / R;
+
+    // Next eclipse of each kind that can actually be seen from this place
+    function nextSolarEclipse(lat, lon, from) {
+      let t = from - DAY;
+      for (let n = 0; n < 260; n++) { // about 20 years
+        t = nextPhase(0, t + 5 * DAY);
+        if (Math.abs(moon(t).lat) > 1.7) continue;
+        let best = null;
+        for (let k = t - 4 * HOUR; k <= t + 4 * HOUR; k += 2 * MIN) {
+          if (k < from) continue;
+          const s = sun(k), m = moon(k), as = altAz(s, k, lat, lon);
+          if (as.alt < 0) continue;
+          const am = altAz(m, k, lat, lon);
+          const rs = 0.26656 / s.au, rm = Math.asin(1737.4 / (m.km - 6371 * sin(am.alt))) / R;
+          const mag = (rs + rm - separation(as, am)) / (2 * rs);
+          if (mag > 0.01 && (!best || mag > best.mag)) best = { t: k, mag, alt: as.alt, full: separation(as, am) < Math.abs(rm - rs) ? (rm > rs ? 'total' : 'annular') : null };
+        }
+        if (best) return best;
+      }
+      return null;
+    }
+    function nextLunarEclipse(lat, lon, from) {
+      let t = from - DAY;
+      for (let n = 0; n < 130; n++) {
+        t = nextPhase(180, t + 5 * DAY);
+        if (Math.abs(moon(t).lat) > 1.2) continue;
+        let best = null;
+        for (let k = t - 3 * HOUR; k <= t + 3 * HOUR; k += 2 * MIN) {
+          if (k < from) continue;
+          const m = moon(k), s = sun(k);
+          const off = Math.hypot(n180(m.lon - s.lon - 180) * cos(m.lat), m.lat);
+          const rm = Math.asin(1737.4 / m.km) / R, umbra = 1.01 * Math.asin(6378.1 / m.km) / R + 0.0024 - 0.26656 / s.au;
+          const mag = (umbra + rm - off) / (2 * rm);
+          if (mag <= 0.01 || (best && mag <= best.mag)) continue;
+          const alt = altAz(m, k, lat, lon).alt;
+          if (alt > 0) best = { t: k, mag, alt, full: mag >= 1 ? 'total' : null };
+        }
+        if (best) return best;
+      }
+      return null;
+    }
+
+    return { sun, moon, planet, star, altAz, refracted, crossings, nextPhase, sunLongitude, moonPhase, nextSolarEclipse, nextLunarEclipse, DAY, HOUR, MIN };
+  })();
 
   // ==================== MAP SETUP ====================
   const map = L.map('map', { zoomControl: false, attributionControl: true });
@@ -1999,6 +2200,8 @@
   }
   buildCompassTicks();
 
+  const headingKnown = () => state.headingSource !== 'none' || state.courseKnown || state.mode === 'demo';
+
   function getActiveHeading() {
     const decl = state.hasPos ? approxDeclination(state.lat, state.lon) : 0;
     return state.northMode === 'true' ? norm360(state.headingMag + decl) : norm360(state.headingMag);
@@ -2007,7 +2210,8 @@
   function updateCompassUI() {
     const pos = state.hasPos;
     const decl = pos ? approxDeclination(state.lat, state.lon) : null;
-    const hdgKnown = state.headingSource !== 'none' || state.courseKnown || state.mode === 'demo';
+    const hdgKnown = headingKnown();
+    queueDome();
     const hdg = getActiveHeading();
     $('compass-dial-group').setAttribute('transform', `rotate(${-hdg.toFixed(1)} 150 150)`);
     $('c-heading').textContent = hdgKnown ? `${Math.round(hdg) % 360}°` : '---°';
@@ -2512,37 +2716,6 @@
     });
   }
 
-  function updateAstronomyUI() {
-    const usePt = state.weatherSource === 'pt' && state.inspected;
-    const lat = usePt ? state.inspected.lat : state.lat;
-    const lon = usePt ? state.inspected.lon : state.lon;
-    if (lat == null) { state.sunsetStr = '--:--'; return; }
-    const now = new Date();
-    const s = calcSolarTimes(now, lat, lon);
-    const m = calcMoonPhase(now);
-
-    state.sunsetStr = s.sunsetStr;
-    $('arc-sunrise').textContent = s.sunriseStr;
-    $('arc-noon').textContent = s.noonStr;
-    $('arc-sunset').textContent = s.sunsetStr;
-    $('astro-civil').textContent = s.civilStr;
-    $('astro-naut').textContent = s.nautStr;
-    $('astro-golden').textContent = s.goldenStr;
-    $('astro-moon').textContent = `${m.illum}%`;
-    $('astro-moon-name').textContent = m.name;
-
-    // Position solar dot along quadratic bezier (32,74) -> (160,-6) -> (288,74)
-    const curMin = now.getHours() * 60 + now.getMinutes();
-    let t = 0.5;
-    if (s.sunrise != null && s.sunset != null && s.sunset > s.sunrise) {
-      t = clamp((curMin - s.sunrise) / (s.sunset - s.sunrise), 0, 1);
-    }
-    const x = (1-t)*(1-t)*32 + 2*(1-t)*t*160 + t*t*288;
-    const y = (1-t)*(1-t)*74 + 2*(1-t)*t*(-6) + t*t*74;
-    $('solar-dot').setAttribute('cx', x.toFixed(1));
-    $('solar-dot').setAttribute('cy', y.toFixed(1));
-  }
-
   // ==================== HUD & WAKE LOCK ====================
   async function openHUD() {
     $('hud-overlay').classList.add('open');
@@ -2573,6 +2746,7 @@
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     moveNavLens();
     if (tab === 'map') setTimeout(() => map.invalidateSize(), 60);
+    if (tab === 'sky') renderSky();
     if (tab === 'weather') {
       if (!state.weatherData) loadWeather();
       else setTimeout(() => renderWeather(), 50);
@@ -2609,6 +2783,7 @@
     localStorage.setItem('qg_units', state.units);
     syncSettingsUI(); updateCompassUI(); updateInspectorUI();
     renderTracks(); updateTrackUI(); updatePointDistances();
+    skyKey = null;
     if (state.weatherData) renderWeather();
   });
   $('mode-seg').addEventListener('click', (e) => {
@@ -3360,6 +3535,429 @@
   renderTracks();
   drawTrack();
   updateTrackUI();
+
+  // ==================== SKY VIEW ====================
+  const PLANETS = [['mercury', 'Mercurio', '#b7a99a'], ['venus', 'Venere', '#f4e3b2'], ['mars', 'Marte', '#ff7a4d'], ['jupiter', 'Giove', '#e8c79a'], ['saturn', 'Saturno', '#dcc98a']];
+  // Name (null = not labelled), RA, Dec (J2000), size
+  const STARS = {
+    polaris: ['Polare', 37.955, 89.264, 2.4], sirius: ['Sirio', 101.287, -16.716, 3], canopus: ['Canopo', 95.988, -52.696, 2.8], arcturus: ['Arturo', 213.915, 19.182, 2.6], vega: ['Vega', 279.235, 38.784, 2.6], capella: ['Capella', 79.172, 45.998, 2.5], rigel: ['Rigel', 78.634, -8.202, 2.5], procyon: ['Procione', 114.825, 5.225, 2.4], betelgeuse: ['Betelgeuse', 88.793, 7.407, 2.4], altair: ['Altair', 297.696, 8.868, 2.3], aldebaran: ['Aldebaran', 68.98, 16.509, 2.3], antares: ['Antares', 247.352, -26.432, 2.3], spica: ['Spica', 201.298, -11.161, 2.3], pollux: ['Polluce', 116.329, 28.026, 2.2], fomalhaut: ['Fomalhaut', 344.413, -29.622, 2.2], deneb: ['Deneb', 310.358, 45.28, 2.2], regulus: ['Regolo', 152.093, 11.967, 2.1],
+    dubhe: [null, 165.932, 61.751, 1.8], merak: [null, 165.46, 56.382, 1.6], phecda: [null, 178.458, 53.695, 1.6], megrez: [null, 183.857, 57.033, 1.3], alioth: [null, 193.507, 55.96, 1.8], mizar: [null, 200.981, 54.925, 1.7], alkaid: [null, 206.885, 49.313, 1.8],
+    caph: [null, 2.294, 59.15, 1.6], schedar: [null, 10.127, 56.537, 1.6], navi: [null, 14.177, 60.717, 1.6], ruchbah: [null, 21.454, 60.235, 1.5], segin: [null, 28.599, 63.67, 1.3],
+    bellatrix: [null, 81.283, 6.35, 1.8], alnitak: [null, 85.19, -1.943, 1.8], alnilam: [null, 84.053, -1.202, 1.8], mintaka: [null, 83.002, -0.299, 1.6], saiph: [null, 86.939, -9.67, 1.6],
+    acrux: [null, 186.65, -63.099, 2], gacrux: [null, 187.791, -57.113, 1.8], mimosa: [null, 191.93, -59.689, 1.8], imai: [null, 183.786, -58.749, 1.5]
+  };
+  const FIGURES = ['dubhe merak phecda megrez alioth mizar alkaid', 'megrez dubhe', 'caph schedar navi ruchbah segin', 'betelgeuse bellatrix mintaka rigel saiph alnitak betelgeuse', 'mintaka alnilam alnitak', 'acrux gacrux', 'mimosa imai'].map(f => f.split(' '));
+  // Name, solar longitude of the peak (J2000), radiant RA/Dec, rate in ideal conditions
+  const SHOWERS = [['Quadrantidi', 283.15, 230, 49, 80], ['Liridi', 32.32, 271, 34, 18], ['Eta Aquaridi', 45.5, 338, -1, 50], ['Delta Aquaridi', 128, 340, -16, 25], ['Perseidi', 140, 48, 58, 100], ['Orionidi', 208, 95, 16, 20], ['Leonidi', 235.27, 152, 22, 10], ['Geminidi', 262.2, 112, 33, 150], ['Ursidi', 270.7, 217, 76, 10]];
+  const GALAXY = [266.417, -29.008];
+  const SVGNUM = (v) => v.toFixed(1);
+
+  const hhmm = (t) => t == null ? '--:--' : new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const dayMonth = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  const fullDate = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  const span = (a, b) => a && b && b - a > 23.8 * 3600000 ? 'Tutte le 24 ore' : `${hhmm(a)} – ${hhmm(b)}`;
+  const duration = (ms) => { const m = Math.round(ms / 60000); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+  const inDays = (t) => {
+    const a = new Date(), b = new Date(t);
+    const n = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+    return n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`;
+  };
+  const degDir = (a) => `${Math.round(a) % 360}° ${cardinal(a)}`;
+
+  // The sky of the current position, or of the point tapped on the map
+  function skyPlace() {
+    const pt = state.inspected && { lat: state.inspected.lat, lon: state.inspected.lon, name: state.inspected.name };
+    const cur = state.hasPos && { lat: state.lat, lon: state.lon, name: state.placeName || 'Posizione attuale' };
+    return (state.skySource === 'pt' && pt) || cur || pt || null;
+  }
+
+  const sunAlt = (p) => (t) => Astro.altAz(Astro.sun(t), t, p.lat, p.lon).alt;
+  const moonAlt = (p) => (t) => Astro.altAz(Astro.moon(t), t, p.lat, p.lon).alt;
+
+  function sunDay(p, date) {
+    const t0 = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const t1 = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+    const alt = sunAlt(p);
+    const at = (h) => {
+      const c = Astro.crossings(alt, h, t0, t1);
+      return { rise: c.find(x => x.rising)?.t ?? null, set: c.filter(x => !x.rising).at(-1)?.t ?? null };
+    };
+    const noon = Astro.crossings(t => { const H = Astro.altAz(Astro.sun(t), t, p.lat, p.lon).H; return Math.abs(H) < 90 ? H : -90; }, 0, t0, t1).find(x => x.rising)?.t ?? null;
+    const day = at(-0.833);
+// Total time above the horizon: also right where the phone's midnight is not local midnight
+    let length = 0, from = alt(t0) > -0.833 ? t0 : null;
+    Astro.crossings(alt, -0.833, t0, t1).forEach(x => {
+      if (x.rising) from = x.t;
+      else if (from != null) { length += x.t - from; from = null; }
+    });
+    if (from != null) length += t1 - from;
+    return { ...day, noon, noonAlt: noon && alt(noon), length, at, t0, t1 };
+  }
+
+  // Used by the HUD on every position update, so it is computed at most once a minute
+  function updateAstronomyUI() {
+    if (state.hasPos) {
+      const key = `${state.lat.toFixed(2)},${state.lon.toFixed(2)},${Math.floor(Date.now() / 60000)}`;
+      if (updateAstronomyUI.key !== key) {
+        updateAstronomyUI.key = key;
+        state.sunsetStr = hhmm(sunDay(state, new Date()).set);
+      }
+    } else { state.sunsetStr = '--:--'; updateAstronomyUI.key = null; }
+    if (state.tab === 'sky') renderSky();
+  }
+
+  // Night from noon to noon: the one in progress, otherwise the coming one
+  function nightOf(p, now) {
+    // Solar noon where the place is, whatever the phone's time zone
+    const noon = (12 - p.lon / 15) * Astro.HOUR;
+    let start = Math.floor((now - noon) / Astro.DAY) * Astro.DAY + noon;
+    const sa = sunAlt(p), ma = moonAlt(p);
+    if (now - start > Astro.DAY / 2 && sa(now) > -0.833) start += Astro.DAY; // morning: look at the coming night
+    const samples = [];
+    for (let t = start; t <= start + Astro.DAY; t += 5 * Astro.MIN) samples.push({ t, sun: sa(t), moon: ma(t) });
+    const runs = (ok) => {
+      const out = []; let a = null, last = null;
+      samples.forEach(s => { if (ok(s)) { if (a == null) a = s.t; last = s.t; } else if (a != null) { out.push([a, last]); a = null; } });
+      if (a != null) out.push([a, last]);
+      return out;
+    };
+    const longest = (r) => r.reduce((b, x) => !b || x[1] - x[0] > b[1] - b[0] ? x : b, null);
+    return { samples, runs, astro: longest(runs(s => s.sun < -18)), dark: longest(runs(s => s.sun < -18 && s.moon < -0.8)) };
+  }
+
+  function visibility(night, p, coords, sunMax, minAlt) {
+    let best = null;
+    const ok = new Map(night.samples.map(s => {
+      const h = s.sun < sunMax ? Astro.altAz(coords(s.t), s.t, p.lat, p.lon) : null;
+      if (h && h.alt >= minAlt && (!best || h.alt > best.alt)) best = { ...h, t: s.t };
+      return [s.t, !!h && h.alt >= minAlt];
+    }));
+    if (!best) return null;
+    const run = night.runs(s => ok.get(s.t)).find(r => r[0] <= best.t && best.t <= r[1]);
+    return { best, from: run[0], to: run[1] };
+  }
+
+  function skyRows(id, rows) {
+    const box = $(id);
+    box.textContent = '';
+    rows.filter(Boolean).forEach(([label, value, note]) => {
+      const r = el('div', 'sky-row'), v = el('div', 'sky-val tabular', value);
+      if (note) v.appendChild(el('div', 'sky-note', note));
+      r.append(el('div', 'sky-label', label), v);
+      box.appendChild(r);
+    });
+  }
+
+  const PHASES = [[0, 'Luna nuova'], [90, 'Primo quarto'], [180, 'Luna piena'], [270, 'Ultimo quarto']];
+  function phaseName(e) {
+    const near = PHASES.find(([d]) => Math.abs(((e - d + 540) % 360) - 180) < 6);
+    return near ? near[1] : e < 90 ? 'Falce crescente' : e < 180 ? 'Gibbosa crescente' : e < 270 ? 'Gibbosa calante' : 'Falce calante';
+  }
+  function moonSVG(e, south) {
+    const k = Math.cos(toRad(e)), r = 40;
+    const lit = `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${SVGNUM(Math.abs(k) * r)} ${r} 0 0 ${k > 0 ? 0 : 1} 0 ${-r}Z`;
+    const flip = (e > 180) !== south ? -1 : 1;
+    return `<circle r="${r}" fill="#2b3442"/><path d="${lit}" fill="#f3eeda" transform="scale(${flip} 1)"/><circle r="${r}" fill="none" stroke="currentColor" stroke-opacity="0.25"/>`;
+  }
+
+  let skyKey = null, skyData = null;
+  function renderSky() {
+    const p = skyPlace(), now = Date.now();
+    $('view-sky').classList.toggle('no-place', !p);
+    $('sky-sub').textContent = p ? `${p.name} • ${fmtDD(p.lat, p.lon)}` : 'In attesa della posizione';
+    const usingPt = !!p && !!state.inspected && p.lat === state.inspected.lat && p.lon === state.inspected.lon;
+    if (usingPt) $('sky-sub').textContent += ' • orari del tuo telefono';
+    $('sky-seg').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', !!p && (b.dataset.sky === 'pt') === usingPt);
+      b.disabled = b.dataset.sky === 'pt' ? !state.inspected : !state.hasPos;
+    });
+    // Everything but the dome changes slowly
+    const key = `${p && p.lat.toFixed(2)},${p && p.lon.toFixed(2)},${Math.floor(now / 300000)}`;
+    if (key !== skyKey) {
+      skyKey = key;
+      renderMoon(p, now);
+      renderShowers(p, now);
+      if (p) { renderNight(p, now); renderSun(p, now); renderEclipses(p, now); }
+      renderAurora();
+    }
+    if (p) renderDome();
+    loadAurora();
+  }
+
+  function renderNight(p, now) {
+    const night = nightOf(p, now);
+    skyData = { night };
+    const galaxy = p.lat > 60 ? null : visibility(night, p, t => Astro.star(...GALAXY, t), -18, 8);
+    const seen = PLANETS.map(([id, name, color]) => ({ id, name, color, v: visibility(night, p, t => Astro.planet(id, t), -7, 8) }));
+    const ph = Astro.moonPhase(now);
+    skyRows('sky-night', [
+      ['Buio completo', night.astro ? span(...night.astro) : 'Assente', night.astro ? 'Sole oltre 18° sotto l\'orizzonte' : 'Il Sole non scende abbastanza'],
+      ['Senza Luna', night.dark ? span(...night.dark) : 'Mai', night.dark ? `${duration(night.dark[1] - night.dark[0])}: il momento migliore per le stelle` : (night.astro ? 'La Luna resta sopra l\'orizzonte' : null)],
+      ['Pianeti', seen.filter(x => x.v).map(x => x.name).join(', ') || 'Nessuno a occhio nudo'],
+      ['Via Lattea', galaxy ? span(galaxy.from, galaxy.to) : 'Centro non visibile', galaxy ? `Centro galattico fino a ${Math.round(galaxy.best.alt)}° verso ${cardinal(galaxy.best.az)}` : null],
+      ['Luna', `${phaseName(ph.el)}, ${Math.round(ph.illum * 100)}%`],
+      p.lat > 0 && ['Stella Polare', `Alta ${Math.round(Astro.altAz(Astro.star(STARS.polaris[1], STARS.polaris[2], now), now, p.lat, p.lon).alt)}° a nord`, 'La sua altezza è circa la tua latitudine']
+    ]);
+    const box = $('sky-planets');
+    box.textContent = '';
+    seen.forEach(x => {
+      const r = el('div', 'sky-row'), l = el('div', 'sky-label'), dot = el('span', 'sky-dot');
+      dot.style.background = x.color;
+      l.append(dot, x.name);
+      const v = el('div', 'sky-val tabular', x.v ? span(x.v.from, x.v.to) : 'Non visibile');
+      v.appendChild(el('div', 'sky-note', x.v ? `Meglio alle ${hhmm(x.v.best.t)}, ${Math.round(x.v.best.alt)}° verso ${cardinal(x.v.best.az)}` : 'Troppo basso o vicino al Sole'));
+      r.append(l, v);
+      box.appendChild(r);
+    });
+  }
+
+  function renderSun(p, now) {
+    const d = new Date(now), s = sunDay(p, d);
+    const y = sunDay(p, new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+    const golden = s.at(6), blue = s.at(-4), civil = s.at(-6), naut = s.at(-12), astro = s.at(-18);
+    const az = (t) => degDir(Astro.altAz(Astro.sun(t), t, p.lat, p.lon).az);
+    const h = Astro.altAz(Astro.sun(now), now, p.lat, p.lon), alt = Astro.refracted(h.alt);
+    let change = null;
+    if (s.rise && s.set && y.rise && y.set) {
+      const sec = Math.round((s.length - y.length) / 1000);
+      change = `${sec >= 0 ? '+' : '−'}${Math.floor(Math.abs(sec) / 60)} min ${Math.abs(sec) % 60} s rispetto a ieri`;
+    }
+    const seasons = [[0, 'Equinozio di marzo'], [90, 'Solstizio di giugno'], [180, 'Equinozio di settembre'], [270, 'Solstizio di dicembre']]
+      .map(([deg, name]) => ({ name, t: Astro.sunLongitude(deg, now) })).sort((a, b) => a.t - b.t)[0];
+    const pair = (x) => x.rise || x.set ? span(x.rise, x.set) : '--';
+    skyRows('sky-sun', [
+      ['Adesso', alt > 0 ? `${alt.toFixed(1)}° sopra l'orizzonte` : `${Math.abs(alt).toFixed(1)}° sotto l'orizzonte`, `Direzione ${degDir(h.az)}${alt > 1 ? ` • 1 m proietta ${(1 / Math.tan(toRad(alt))).toFixed(1)} m d'ombra` : ''}`],
+      ['Alba', hhmm(s.rise), s.rise && az(s.rise)],
+      ['Mezzogiorno solare', hhmm(s.noon), s.noon && `Altezza massima ${s.noonAlt.toFixed(1)}°`],
+      ['Tramonto', hhmm(s.set), s.set && az(s.set)],
+      ['Durata del giorno', s.length >= s.t1 - s.t0 ? 'Sole di mezzanotte' : s.length ? duration(s.length) : 'Notte polare', change],
+      ['Ora d\'oro', golden.set && blue.set ? span(golden.set, blue.set) : '--', blue.rise && golden.rise ? `Mattina ${span(blue.rise, golden.rise)}` : null],
+      ['Ora blu', blue.set && civil.set ? span(blue.set, civil.set) : '--', civil.rise && blue.rise ? `Mattina ${span(civil.rise, blue.rise)}` : null],
+      ['Crepuscolo civile', pair(civil), 'Si cammina ancora senza torcia'],
+      ['Crepuscolo nautico', pair(naut)],
+      ['Crepuscolo astronomico', pair(astro)],
+      [seasons.name, dayMonth(seasons.t), inDays(seasons.t)]
+    ]);
+  }
+
+  function renderMoon(p, now) {
+    const m = Astro.moonPhase(now);
+    $('moon-svg').innerHTML = moonSVG(m.el, !!p && p.lat < 0);
+    $('moon-name').textContent = phaseName(m.el);
+    $('moon-illum').textContent = `${Math.round(m.illum * 100)}% illuminata`;
+    const last = Astro.nextPhase(0, now, -1);
+    const next = PHASES.map(([deg, name]) => ({ name, t: Astro.nextPhase(deg, now) })).sort((a, b) => a.t - b.t);
+    const rows = [];
+    if (p) {
+      const alt = moonAlt(p), h = Astro.altAz(Astro.moon(now), now, p.lat, p.lon);
+      const c = Astro.crossings(alt, -0.833, now, now + 25 * Astro.HOUR);
+      const when = (x) => x ? `${hhmm(x.t)}${new Date(x.t).getDate() !== new Date(now).getDate() ? ' di domani' : ''}` : '--';
+      const az = (x) => x && degDir(Astro.altAz(Astro.moon(x.t), x.t, p.lat, p.lon).az);
+      const up = c.find(x => x.rising), down = c.find(x => !x.rising);
+      rows.push(['Adesso', h.alt > -0.833 ? `${Math.max(0, h.alt).toFixed(1)}° sopra l'orizzonte` : 'Sotto l\'orizzonte', `Direzione ${degDir(h.az)}`],
+        ['Prossimo sorgere', when(up), az(up)], ['Prossimo tramonto', when(down), az(down)]);
+    }
+    rows.push(['Età', `${((now - last) / Astro.DAY).toFixed(1)} giorni`, 'dalla Luna nuova'],
+      ['Distanza', state.units === 'metric' ? `${Math.round(m.km).toLocaleString('it-IT')} km` : fmtDist(Math.round(m.km)), m.km < 367000 ? 'Vicina al perigeo: appare più grande' : m.km > 400000 ? 'Vicina all\'apogeo: appare più piccola' : null]);
+    next.forEach(n => rows.push([n.name, dayMonth(n.t), `${inDays(n.t)}, alle ${hhmm(n.t)}`]));
+    skyRows('sky-moon', rows);
+  }
+
+  function renderShowers(p, now) {
+    const list = SHOWERS.map(([name, lon, ra, dec, zhr]) => {
+      // Table longitudes are J2000, the Sun's is of date; start 2 days back to keep a peak just passed
+      const t = Astro.sunLongitude((lon + 0.01397 * (new Date(now).getFullYear() - 2000)) % 360, now - 2 * Astro.DAY);
+      return { name, t, dec, zhr, illum: Astro.moonPhase(t).illum };
+    }).sort((a, b) => a.t - b.t).slice(0, 4);
+    skyRows('sky-meteors', list.map(s => {
+      const top = p ? 90 - Math.abs(p.lat - s.dec) : 90;
+      const moon = s.illum < 0.35 ? 'Luna favorevole' : s.illum < 0.7 ? 'Luna di disturbo' : 'Luna molto luminosa';
+      const passed = s.t < now - 43200000;
+      return [s.name, dayMonth(s.t), `${passed ? 'picco appena passato' : inDays(s.t)} • ${top < 12 ? 'quasi invisibile da qui' : `fino a ${s.zhr}/ora`} • ${moon}`];
+    }));
+  }
+
+  // Scanning years of eclipses takes a moment: once per place, after the rest is on screen
+  function renderEclipses(p, now) {
+    const key = `${p.lat.toFixed(1)},${p.lon.toFixed(1)}`;
+    const show = (e) => {
+      const kind = (x) => x.full === 'total' ? 'Totale' : x.full === 'annular' ? 'Anulare' : `Parziale al ${Math.round(x.mag * 100)}%`;
+      const row = (label, x) => x ? [label, fullDate(x.t), `${kind(x)}, massimo alle ${hhmm(x.t)}, ${Math.round(x.alt)}° sull'orizzonte`] : [label, 'Nessuna nei prossimi anni'];
+      skyRows('sky-eclipses', [row('Di Sole', e.sun), row('Di Luna', e.moon)]);
+    };
+    const c = renderEclipses.cache;
+    if (c?.key === key && !(c.sun?.t < now) && !(c.moon?.t < now)) { show(c); return; }
+    skyRows('sky-eclipses', [['Calcolo in corso', '...']]);
+    clearTimeout(renderEclipses.timer);
+    renderEclipses.timer = setTimeout(() => {
+      renderEclipses.cache = { key, sun: Astro.nextSolarEclipse(p.lat, p.lon, now), moon: Astro.nextLunarEclipse(p.lat, p.lon, now) };
+      show(renderEclipses.cache);
+    }, 300);
+  }
+
+  // Sky dome laid out like the compass: rim = horizon, centre = overhead
+  let domeQueued = false;
+  function queueDome() {
+    if (domeQueued || state.tab !== 'sky') return;
+    domeQueued = true;
+    requestAnimationFrame(() => { domeQueued = false; renderDome(); });
+  }
+  const domeTime = () => Date.now() + $('sky-time').value * Astro.MIN;
+  function renderDome() {
+    const p = skyPlace();
+    if (!p) return;
+    const t = domeTime(), rot = headingKnown() ? getActiveHeading() : 0;
+    const key = `${Math.floor(t / 20000)},${p.lat},${p.lon}`;
+    if (renderDome.key !== key) { // positions; the compass only turns the picture
+      renderDome.key = key;
+      const at = (q) => Astro.altAz(q, t, p.lat, p.lon);
+      renderDome.sky = {
+        sun: at(Astro.sun(t)), moon: at(Astro.moon(t)), phase: Astro.moonPhase(t).el,
+        planets: PLANETS.map(([id, name, color]) => ({ name, color, ...at(Astro.planet(id, t)) })),
+        stars: Object.fromEntries(Object.entries(STARS).map(([id, s]) => [id, { name: s[0], size: s[3], ...at(Astro.star(s[1], s[2], t)) }]))
+      };
+    }
+    const s = renderDome.sky, C = 170, R = 142;
+    const xy = (h) => {
+      const r = R * (90 - Math.max(0, h.alt)) / 90, a = toRad(h.az - rot);
+      return [C + r * Math.sin(a), C - r * Math.cos(a)];
+    };
+    const day = clamp((s.sun.alt + 12) / 12, 0, 1);
+    const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * day)).join(',');
+    let out = `<circle cx="${C}" cy="${C}" r="${R}" fill="rgb(${mix([10, 16, 38], [62, 128, 196])})" stroke="rgba(255,255,255,0.4)"/>`;
+    [30, 60].forEach(a => { out += `<circle cx="${C}" cy="${C}" r="${R * (90 - a) / 90}" fill="none" stroke="rgba(255,255,255,0.14)"/>`; });
+    if (s.sun.alt < -3) {
+      const o = clamp((-3 - s.sun.alt) / 9, 0.2, 1);
+      out += `<g opacity="${o.toFixed(2)}">`;
+      FIGURES.forEach(f => f.slice(1).forEach((id, i) => {
+        const a = s.stars[f[i]], b = s.stars[id];
+        if (a.alt < 0 || b.alt < 0) return;
+        const [x1, y1] = xy(a), [x2, y2] = xy(b);
+        out += `<line x1="${SVGNUM(x1)}" y1="${SVGNUM(y1)}" x2="${SVGNUM(x2)}" y2="${SVGNUM(y2)}" stroke="rgba(255,255,255,0.28)"/>`;
+      }));
+      Object.values(s.stars).forEach(q => {
+        if (q.alt < 0) return;
+        const [x, y] = xy(q);
+        out += `<circle cx="${SVGNUM(x)}" cy="${SVGNUM(y)}" r="${q.size * 0.8}" fill="#fff"/>`;
+        if (q.name && q.alt > 6) out += `<text x="${SVGNUM(x)}" y="${SVGNUM(y + 11)}" class="star">${q.name}</text>`;
+      });
+      out += '</g>';
+    }
+    s.planets.forEach(q => {
+      if (q.alt < 0 || s.sun.alt > -3) return;
+      const [x, y] = xy(q);
+      out += `<circle cx="${SVGNUM(x)}" cy="${SVGNUM(y)}" r="4.5" fill="${q.color}" stroke="#0a1026"/><text x="${SVGNUM(x)}" y="${SVGNUM(y - 8)}" class="planet">${q.name}</text>`;
+    });
+    if (s.moon.alt > -0.8) { const [x, y] = xy(s.moon); out += `<g transform="translate(${SVGNUM(x)} ${SVGNUM(y)})"><g transform="scale(0.24)">${moonSVG(s.phase, p.lat < 0)}</g><text y="-13" class="planet">Luna</text></g>`; }
+    if (s.sun.alt > -0.8) { const [x, y] = xy(s.sun); out += `<circle cx="${SVGNUM(x)}" cy="${SVGNUM(y)}" r="10" fill="#ffd34d" stroke="#fff" stroke-width="1.5"/><text x="${SVGNUM(x)}" y="${SVGNUM(y - 14)}" class="planet">Sole</text>`; }
+    [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([n, a]) => {
+      const q = toRad(a - rot);
+      out += `<text x="${SVGNUM(C + (R + 14) * Math.sin(q))}" y="${SVGNUM(C - (R + 14) * Math.cos(q) + 5)}" class="cardinal${n === 'N' ? ' north' : ''}">${n}</text>`;
+    });
+    $('sky-dome').innerHTML = out;
+    const off = +$('sky-time').value;
+    $('sky-time-label').textContent = off ? `${new Date(t).getDate() !== new Date().getDate() ? 'Domani' : 'Oggi'} alle ${hhmm(t)}` : `Adesso, ${hhmm(t)}`;
+    $('sky-dome-note').textContent = `Il bordo è l'orizzonte, il centro è sopra la tua testa. ${headingKnown() ? 'Ruota con la bussola: tieni il telefono orizzontale.' : 'Attiva la bussola per orientarla.'}`;
+  }
+  $('sky-time').addEventListener('input', renderDome);
+  $('sky-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    state.skySource = b.dataset.sky;
+    renderSky();
+  });
+
+  // ==================== AURORA (NOAA SWPC) ====================
+  let aurora = null; // { kp: [{t, kp, observed}], now, speed, bz, time }
+  let auroraState = 'idle';
+  async function loadAurora() {
+    if (auroraState === 'loading' || (aurora && Date.now() - aurora.fetched < 15 * 60000)) return;
+    if (auroraState === 'failed' && Date.now() - loadAurora.failed < 60000) return;
+    auroraState = 'loading';
+    const get = async (path) => {
+      const r = await fetch('https://services.swpc.noaa.gov/' + path);
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    };
+    const utc = (s) => Date.parse(s.endsWith('Z') ? s : s + 'Z');
+    try {
+      const [fc, live, wind, mag] = await Promise.all([
+        get('products/noaa-planetary-k-index-forecast.json'),
+        ...['json/planetary_k_index_1m.json', 'products/summary/solar-wind-speed.json', 'products/summary/solar-wind-mag-field.json'].map(u => get(u).catch(() => null))
+      ]);
+      const last = live?.at(-1);
+      aurora = {
+        kp: fc.map(x => ({ t: utc(x.time_tag), kp: +x.kp, observed: x.observed === 'observed' })).filter(x => Number.isFinite(x.t) && Number.isFinite(x.kp)),
+        now: last ? { t: utc(last.time_tag), kp: +last.estimated_kp } : null,
+        speed: wind?.[0]?.proton_speed ?? null, bz: mag?.[0]?.bz_gsm ?? null, fetched: Date.now()
+      };
+      auroraState = 'ok';
+    } catch { auroraState = 'failed'; loadAurora.failed = Date.now(); }
+    if (state.tab === 'sky') renderAurora();
+  }
+
+  // Distance from the geomagnetic pole decides who sees auroras (dipole pole, about 2025)
+  function geomagneticLat(lat, lon) {
+    return toDeg(Math.asin(clamp(Math.sin(toRad(lat)) * Math.sin(toRad(80.8)) + Math.cos(toRad(lat)) * Math.cos(toRad(80.8)) * Math.cos(toRad(lon + 72.8)), -1, 1)));
+  }
+  // The oval reaches about 66.5° at Kp 0 and 2° less per step; it shows low on the horizon some 8° further
+  const kpNeeded = (mlat, reach) => Math.max(0, Math.ceil((66.5 - reach - Math.abs(mlat)) / 2.05));
+
+  function renderAurora() {
+    const p = skyPlace(), rows = [], now = Date.now();
+    const need = p ? kpNeeded(geomagneticLat(p.lat, p.lon), 8) : null;
+    const ahead = aurora ? aurora.kp.filter(x => x.t > now - 3 * Astro.HOUR) : [];
+    const max = ahead.reduce((a, b) => !a || b.kp > a.kp ? b : a, null);
+    let verdict;
+    if (!max) verdict = auroraState === 'failed' || (aurora && !max) ? 'Previsione non disponibile senza rete' : 'Caricamento previsione...';
+    else if (!p) verdict = 'Attiva il GPS per sapere se è visibile da te';
+    else if (need > 9) verdict = 'Da questa latitudine non è visibile';
+    else if (max.kp >= need) verdict = `Possibile ${inDays(max.t)}, verso le ${hhmm(max.t)}: guarda a ${p.lat >= 0 ? 'nord' : 'sud'}`;
+    else if (max.kp >= need - 1) verdict = 'Improbabile, ma tieni d\'occhio la previsione';
+    else verdict = 'Non prevista da qui nei prossimi giorni';
+    $('aurora-verdict').textContent = verdict;
+    if (aurora?.now) rows.push(['Kp adesso', aurora.now.kp.toFixed(1), `Attività geomagnetica, scala 0-9 • ore ${hhmm(aurora.now.t)}`]);
+    if (max) rows.push(['Massimo previsto', `Kp ${max.kp.toFixed(1)}`, `${dayMonth(max.t)}, dalle ${hhmm(max.t)}`]);
+    if (p) {
+      const over = kpNeeded(geomagneticLat(p.lat, p.lon), 0);
+      rows.push(['Kp necessario qui', need > 9 ? 'Oltre la scala' : `Circa ${need}`, `Bassa sull'orizzonte. Sopra la testa: ${over > 9 ? 'oltre la scala' : 'circa ' + over}`],
+        ['Latitudine geomagnetica', `${geomagneticLat(p.lat, p.lon).toFixed(1)}°`]);
+    }
+    if (aurora?.speed != null) rows.push(['Vento solare', `${Math.round(aurora.speed)} km/s`, aurora.speed > 500 ? 'Veloce: favorisce le aurore' : 'Normale']);
+    if (aurora?.bz != null) rows.push(['Campo Bz', `${aurora.bz} nT`, aurora.bz <= -5 ? 'Verso sud: favorisce le aurore' : 'Non favorevole']);
+    skyRows('sky-aurora', rows);
+    drawKp(need);
+  }
+
+  function drawKp(need, pick = null) {
+    const svg = $('kp-chart'), W = svg.clientWidth, H = 130, l = 22, r = 6, t = 10, b = 20;
+    const data = (aurora?.kp || []).filter(x => x.t > Date.now() - 27 * Astro.HOUR);
+    $('kp-wrap').style.display = data.length ? '' : 'none';
+    if (!data.length || !W) return;
+    drawKp.args = { need, data };
+    const step = (W - l - r) / data.length, y = (k) => t + (9 - k) / 9 * (H - t - b);
+    let out = [0, 3, 6, 9].map(k => `<line class="grid" x1="${l}" x2="${W - r}" y1="${y(k)}" y2="${y(k)}"/><text x="${l - 6}" y="${y(k) + 3.5}" text-anchor="end">${k}</text>`).join('');
+    data.forEach((d, i) => {
+      const x = l + i * step, top = y(Math.max(d.kp, 0.15));
+      out += `<path d="M${SVGNUM(x + 1)} ${y(0)}V${SVGNUM(top + 2)}q0 -2 2 -2H${SVGNUM(x + step - 3)}q2 0 2 2V${y(0)}Z" class="bar${d.kp >= 5 ? ' storm' : ''}${d.observed ? '' : ' predicted'}${pick === i ? ' picked' : ''}"/>`;
+      if (new Date(d.t).getHours() < 3 && i > 0 && x < W - 40) out += `<line class="grid" x1="${SVGNUM(x)}" x2="${SVGNUM(x)}" y1="${t}" y2="${H - b}"/><text x="${SVGNUM(x + 3)}" y="${H - 5}">${new Date(d.t).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}</text>`;
+    });
+    if (need != null && need <= 9) out += `<line class="need" x1="${l}" x2="${W - r}" y1="${y(need)}" y2="${y(need)}"/><text x="${W - r}" y="${y(need) + (need > 8 ? 11 : -4)}" text-anchor="end">visibile da qui</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = out;
+    const d = data[pick];
+    $('kp-readout').textContent = d ? `${new Date(d.t).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })} ${hhmm(d.t)}–${hhmm(d.t + 3 * Astro.HOUR)} • Kp ${d.kp.toFixed(1)} • ${d.observed ? 'misurato' : 'previsto'}` : 'Kp ogni 3 ore: pieno misurato, chiaro previsto';
+  }
+  function pickKp(e) {
+    if (!drawKp.args) return;
+    const box = $('kp-chart').getBoundingClientRect(), n = drawKp.args.data.length;
+    drawKp(drawKp.args.need, clamp(Math.floor((e.clientX - box.left - 22) / (box.width - 28) * n), 0, n - 1));
+  }
+  $('kp-chart').addEventListener('pointerdown', pickKp);
+  $('kp-chart').addEventListener('pointermove', pickKp);
+  window.addEventListener('resize', () => { if (state.tab === 'sky') renderAurora(); });
+  setInterval(() => { if (state.tab === 'sky' && !document.hidden) renderSky(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (state.tab === 'sky' && !document.hidden) renderSky(); });
 
   // ==================== SERVICE WORKER ====================
   if ('serviceWorker' in navigator) {

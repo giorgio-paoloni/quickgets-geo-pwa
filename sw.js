@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickgets-geo-v5';
+const CACHE_NAME = 'quickgets-geo-v6';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -43,7 +43,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.hostname.includes('open-meteo.com') ||
     url.hostname.includes('nominatim.openstreetmap.org') ||
-    url.hostname.includes('rainviewer.com')
+    url.hostname.includes('rainviewer.com') ||
+    url.hostname.includes('swpc.noaa.gov')
   ) {
     event.respondWith(
       fetch(req)
