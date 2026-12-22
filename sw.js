@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickgets-geo-v1';
+const CACHE_NAME = 'quickgets-geo-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
