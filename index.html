@@ -929,6 +929,39 @@
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .glass, .glass-strong, .panel { background: var(--bg-elevated); }
     }
+
+    /* ==================== TRACKS ==================== */
+    #view-weather:not(.no-pos) .no-pos-card { display: none; }
+    #view-weather.no-pos .page-shell > :not(.page-header):not(.no-pos-card) { display: none; }
+    .track-strip {
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 0.5px solid var(--hairline);
+    }
+    .track-name { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-info { display: block; font-size: 12.5px; color: var(--fg-2); margin-top: 1px; }
+    .track-info.warn { color: var(--danger); font-weight: 600; }
+    .track-badge { font-size: 11.5px; font-weight: 600; color: var(--success); white-space: nowrap; }
+    .track-kpi .kpi-val { font-size: 15px; }
+    .track-end {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 12px; font-weight: 700;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+    }
+    .track-end.start { background: #1b7a35; }
+    .track-end.finish { background: #1f2937; }
+    .profile { display: block; width: 100%; height: 150px; touch-action: pan-y; cursor: crosshair; }
+    .profile text { fill: var(--fg-2); font-size: 10.5px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+    .profile .grid { stroke: var(--hairline); stroke-width: 1; }
+    .profile .area { fill: var(--accent); fill-opacity: 0.16; }
+    .profile .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+    .profile .cursor { stroke: var(--fg-2); stroke-width: 1; }
+    .profile .dot { fill: var(--accent); stroke: var(--bg-elevated); stroke-width: 2; }
+    .profile .here { fill: #007aff; stroke: #fff; stroke-width: 2.5; }
   </style>
 </head>
 <body>
@@ -969,7 +1002,7 @@
         </div>
         <div id="search-results" class="search-results glass-strong"></div>
       </div>
-      <button id="gps-mode-pill" class="status-pill glass-strong" title="Cambia Live / Demo">
+      <button id="gps-mode-pill" class="status-pill glass-strong" title="Stato GPS">
         <span id="gps-dot" class="status-dot"></span>
         <span id="gps-mode-label">GPS</span>
       </button>
@@ -996,7 +1029,7 @@
           <div id="sheet-sub" class="sheet-sub tabular">Tocca la mappa per ispezionare un punto</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <button id="btn-open-points" class="chip-btn">Punti</button>
+          <button id="btn-open-points" class="chip-btn">Salvati</button>
           <button id="btn-open-hud-quick" class="chip-btn">HUD</button>
         </div>
       </div>
@@ -1019,6 +1052,15 @@
       <div class="coord-strip">
         <span id="m-coords" class="mono">--</span>
         <button id="btn-copy-cur" class="chip-btn" data-i18n="copy">Copia</button>
+      </div>
+
+      <!-- Active track -->
+      <div id="track-strip" class="track-strip" style="display:none">
+        <button id="btn-track-detail" class="point-open">
+          <span class="point-icon">🥾</span>
+          <span class="point-text"><span id="ts-name" class="track-name"></span><span id="ts-info" class="track-info tabular"></span></span>
+        </button>
+        <button id="btn-track-hide" class="chip-btn" aria-label="Togli il percorso dalla mappa">✕</button>
       </div>
 
       <!-- Inspected Point Drawer -->
@@ -1196,6 +1238,10 @@
           <button data-wsrc="pt" id="w-btn-pt" disabled>PUNTO</button>
         </div>
       </div>
+      <div class="card glass no-pos-card">
+        <strong>Serve una posizione</strong>
+        <div class="setting-sub">Attiva il GPS, oppure tocca un punto sulla mappa e scegli "Meteo punto".</div>
+      </div>
 
       <div class="card glass weather-hero">
         <div>
@@ -1345,7 +1391,7 @@
         <div class="setting-row">
           <div>
             <div>Sorgente Posizione</div>
-            <div class="setting-sub">Usa GPS reale o simulazione per test</div>
+            <div class="setting-sub">Demo simula una posizione, solo per prova</div>
           </div>
           <div class="segmented" id="mode-seg">
             <button class="active" data-val="live">GPS Live</button>
@@ -1374,7 +1420,7 @@
             <div>Stato Offline (Service Worker)</div>
             <div id="set-sw-state" class="setting-sub">Verifica in corso...</div>
           </div>
-          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.2 PWA</span>
+          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.3 PWA</span>
         </div>
       </div>
     </div>
@@ -1414,20 +1460,51 @@
 
   <!-- ==================== SAVED POINTS ==================== -->
   <div id="points-overlay" class="panel-overlay">
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Punti salvati">
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Punti e percorsi salvati">
       <div id="points-list-view">
         <div class="sheet-head">
-          <h2 class="panel-title">Punti salvati</h2>
+          <h2 class="panel-title">Salvati</h2>
           <button id="btn-close-points" class="chip-btn">Chiudi</button>
         </div>
-        <button id="btn-save-here" class="chip-btn primary">Salva posizione attuale</button>
-        <div id="points-list" style="margin-top:8px"></div>
+        <div class="segmented" id="lib-seg" style="margin-bottom:12px">
+          <button data-lib="points">Punti</button>
+          <button data-lib="tracks">Percorsi</button>
+        </div>
+        <div id="lib-points">
+          <button id="btn-save-here" class="chip-btn primary">Salva posizione attuale</button>
+          <div id="points-list" style="margin-top:8px"></div>
+        </div>
+        <div id="lib-tracks"><div id="tracks-list"></div></div>
         <div class="panel-actions">
           <button id="btn-export-points" class="chip-btn">Esporta copia (GPX)</button>
           <button id="btn-import-points" class="chip-btn">Importa GPX</button>
           <input id="import-file" type="file" style="display:none">
         </div>
-        <div class="sos-note">I punti restano solo su questo dispositivo: esporta una copia ogni tanto.</div>
+        <div class="sos-note">Punti e percorsi restano solo su questo dispositivo: esporta una copia ogni tanto.</div>
+      </div>
+
+      <div id="track-view" style="display:none">
+        <div class="sheet-head">
+          <h2 id="track-title" class="panel-title" style="overflow-wrap:anywhere"></h2>
+          <button id="btn-track-back" class="chip-btn">Indietro</button>
+        </div>
+        <div class="kpi-grid tabular track-kpi">
+          <div class="kpi-cell"><div class="kpi-label">Distanza</div><div id="tk-dist" class="kpi-val"></div></div>
+          <div class="kpi-cell"><div class="kpi-label">Salita</div><div id="tk-up" class="kpi-val"></div></div>
+          <div class="kpi-cell"><div class="kpi-label">Discesa</div><div id="tk-down" class="kpi-val"></div></div>
+          <div class="kpi-cell"><div class="kpi-label">Quota min</div><div id="tk-min" class="kpi-val"></div></div>
+          <div class="kpi-cell"><div class="kpi-label">Quota max</div><div id="tk-max" class="kpi-val"></div></div>
+          <div class="kpi-cell"><div class="kpi-label">Tempo stim.</div><div id="tk-time" class="kpi-val"></div></div>
+        </div>
+        <div id="profile-readout" class="chart-readout tabular" style="margin:14px 0 4px"></div>
+        <div id="profile-wrap"><svg id="profile" class="profile" role="img"></svg></div>
+        <div class="panel-actions">
+          <button id="btn-track-show" class="chip-btn primary">Usa sulla mappa</button>
+          <button id="btn-track-reverse" class="chip-btn">Inverti direzione</button>
+          <button id="btn-track-rename" class="chip-btn">Rinomina</button>
+          <button id="btn-track-delete" class="chip-btn danger">Elimina</button>
+        </div>
+        <div class="sos-note">Tempo di cammino indicativo, soste escluse. Verifica sempre lo stato del sentiero.</div>
       </div>
 
       <form id="point-form" style="display:none" autocomplete="off">
@@ -1478,18 +1555,20 @@
     tab: 'map',
     theme: localStorage.getItem('qg_theme') || 'system',
     units: localStorage.getItem('qg_units') || 'metric',
-    mode: localStorage.getItem('qg_mode') || 'live',
+    mode: 'live', // demo never survives a restart
     northMode: 'true', // 'true' | 'mag'
-    lat: 42.2799,
-    lon: 12.5135,
-    alt: 185,
-    speedKmh: 0,
+    hasPos: false, // until true, lat/lon/alt must not be used or shown
+    lat: null,
+    lon: null,
+    alt: null,
+    speedKmh: null,
     accuracy: null,
     headingMag: 0,
     headingSource: 'none',
+    courseKnown: false, // direction of travel from GPS, without a compass
     pitch: 0,
     roll: 0,
-    placeName: 'Magliano Sabina',
+    placeName: null,
     inspected: null, // { lat, lon, elev, name }
     weatherSource: 'cur',
     weatherData: null,
@@ -1695,7 +1774,12 @@
   }
 
   // ==================== MAP SETUP ====================
-  const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([state.lat, state.lon], 13);
+  const map = L.map('map', { zoomControl: false, attributionControl: true });
+  // Last real position, only to open the map in a useful area
+  let lastArea = null;
+  try { lastArea = JSON.parse(localStorage.getItem('qg_last_area')); } catch {}
+  if (Array.isArray(lastArea) && lastArea.every(Number.isFinite)) map.setView(lastArea, 12);
+  else map.setView([42.3, 12.5], 6);
 
   const baseLayers = {
     std: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1713,7 +1797,7 @@
   let radarLayer = null;
 
   const gpsIcon = L.divIcon({ className: '', html: '<div class="gps-marker"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
-  const gpsMarker = L.marker([state.lat, state.lon], { icon: gpsIcon }).addTo(map);
+  const gpsMarker = L.marker([0, 0], { icon: gpsIcon }); // added to the map with the first position
 
   const inspectIcon = L.divIcon({ className: '', html: '<div class="inspect-marker"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
   let inspectMarker = null;
@@ -1754,6 +1838,7 @@
   });
 
   $('btn-center').addEventListener('click', () => {
+    if (!state.hasPos) { toast('Posizione non ancora disponibile'); return; }
     map.setView([state.lat, state.lon], Math.max(map.getZoom(), 14), { animate: true });
   });
 
@@ -1764,9 +1849,8 @@
     const point = { lat, lon, elev: saved?.elev ?? null, name: customName || 'Punto sulla mappa', savedId: saved?.id };
     state.inspected = point;
     if (inspectMarker) map.removeLayer(inspectMarker);
-    if (inspectLine) map.removeLayer(inspectLine);
     inspectMarker = L.marker([lat, lon], { icon: inspectIcon }).addTo(map);
-    inspectLine = L.polyline([[state.lat, state.lon], [lat, lon]], { color: '#38bdf8', weight: 2, dashArray: '5 6', opacity: 0.85 }).addTo(map);
+    drawInspectLine();
 
     $('w-btn-pt').disabled = false;
     $('inspector-box').classList.add('open');
@@ -1784,6 +1868,12 @@
         updateInspectorUI();
       }
     } catch {}
+  }
+
+  function drawInspectLine() {
+    if (inspectLine) { map.removeLayer(inspectLine); inspectLine = null; }
+    if (!state.hasPos || !state.inspected) return;
+    inspectLine = L.polyline([[state.lat, state.lon], [state.inspected.lat, state.inspected.lon]], { color: '#38bdf8', weight: 2, dashArray: '5 6', opacity: 0.85 }).addTo(map);
   }
 
   function clearInspector() {
@@ -1806,11 +1896,11 @@
   function updateInspectorUI() {
     if (!state.inspected) return;
     const p = state.inspected;
-    const distKm = haversineKm(state.lat, state.lon, p.lat, p.lon);
-    const brg = Math.round(initialBearing(state.lat, state.lon, p.lat, p.lon));
+    const dist = state.hasPos ? fmtDist(haversineKm(state.lat, state.lon, p.lat, p.lon)) : '--';
+    const brg = state.hasPos ? Math.round(initialBearing(state.lat, state.lon, p.lat, p.lon)) : '--';
     $('ins-title').textContent = p.name;
     $('ins-coords').textContent = fmtDD(p.lat, p.lon);
-    $('ins-dist').textContent = fmtDist(distKm);
+    $('ins-dist').textContent = dist;
     $('ins-brg').textContent = brg;
 
     if (p.elev != null) {
@@ -1910,22 +2000,24 @@
   buildCompassTicks();
 
   function getActiveHeading() {
-    const decl = approxDeclination(state.lat, state.lon);
+    const decl = state.hasPos ? approxDeclination(state.lat, state.lon) : 0;
     return state.northMode === 'true' ? norm360(state.headingMag + decl) : norm360(state.headingMag);
   }
 
   function updateCompassUI() {
-    const decl = approxDeclination(state.lat, state.lon);
+    const pos = state.hasPos;
+    const decl = pos ? approxDeclination(state.lat, state.lon) : null;
+    const hdgKnown = state.headingSource !== 'none' || state.courseKnown || state.mode === 'demo';
     const hdg = getActiveHeading();
     $('compass-dial-group').setAttribute('transform', `rotate(${-hdg.toFixed(1)} 150 150)`);
-    $('c-heading').textContent = `${Math.round(hdg)}°`;
-    $('c-cardinal').textContent = cardinal(hdg);
-    $('c-decl').textContent = `${decl >= 0 ? '+' : ''}${decl.toFixed(1)}°`;
+    $('c-heading').textContent = hdgKnown ? `${Math.round(hdg) % 360}°` : '---°';
+    $('c-cardinal').textContent = hdgKnown ? cardinal(hdg) : '--';
+    $('c-decl').textContent = pos ? `${decl >= 0 ? '+' : ''}${decl.toFixed(1)}°` : '--';
     $('c-tilt').textContent = `${Math.round(state.pitch)}° / ${Math.round(state.roll)}°`;
-    $('c-acc').textContent = state.accuracy != null ? `±${Math.round(state.accuracy)} m` : 'Simulato';
+    $('c-acc').textContent = state.mode === 'demo' ? 'Simulato' : (state.accuracy != null ? `±${Math.round(state.accuracy)} m` : '--');
     const altF = fmtAlt(state.alt);
     $('c-alt').textContent = `${altF.val} ${altF.unit}`;
-    $('compass-status').textContent = `${state.northMode === 'true' ? 'Nord Vero' : 'Nord Magnetico'} • Decl. ${decl >= 0 ? '+' : ''}${decl.toFixed(1)}°`;
+    $('compass-status').textContent = !pos ? 'Nord Magnetico • in attesa del GPS per il Nord Vero' : `${state.northMode === 'true' ? 'Nord Vero' : 'Nord Magnetico'} • Decl. ${decl >= 0 ? '+' : ''}${decl.toFixed(1)}°`;
 
     // Clinometer bubble
     const bx = 150 + clamp(state.roll, -30, 30) * 0.9;
@@ -1934,13 +2026,13 @@
     $('level-bubble').setAttribute('cy', by.toFixed(1));
 
     // Coordinates converter
-    $('fmt-dd').textContent = fmtDD(state.lat, state.lon);
-    $('fmt-dm').textContent = fmtDM(state.lat, state.lon);
-    $('fmt-dms').textContent = fmtDMS(state.lat, state.lon);
-    $('fmt-utm').textContent = fmtUTM(state.lat, state.lon);
+    $('fmt-dd').textContent = pos ? fmtDD(state.lat, state.lon) : '--';
+    $('fmt-dm').textContent = pos ? fmtDM(state.lat, state.lon) : '--';
+    $('fmt-dms').textContent = pos ? fmtDMS(state.lat, state.lon) : '--';
+    $('fmt-utm').textContent = pos ? fmtUTM(state.lat, state.lon) : '--';
 
     // Target bearing on compass
-    if (state.inspected) {
+    if (state.inspected && pos) {
       const brg = initialBearing(state.lat, state.lon, state.inspected.lat, state.inspected.lon);
       const distKm = haversineKm(state.lat, state.lon, state.inspected.lat, state.inspected.lon);
       let delta = ((brg - hdg + 540) % 360) - 180;
@@ -1949,7 +2041,7 @@
       $('compass-target-card').style.display = 'block';
       $('ct-dist').textContent = fmtDist(distKm);
       $('ct-brg').textContent = `${Math.round(brg)}°`;
-      $('ct-delta').textContent = `${delta >= 0 ? '→ +' : '← '}${Math.round(delta)}°`;
+      $('ct-delta').textContent = !hdgKnown ? '--' : `${delta >= 0 ? '→ +' : '← '}${Math.round(delta)}°`;
     } else {
       $('target-bearing-marker').style.display = 'none';
       $('compass-target-card').style.display = 'none';
@@ -1961,14 +2053,14 @@
     $('m-speed-u').textContent = sp.unit;
     $('m-alt').textContent = altF.val;
     $('m-alt-u').textContent = altF.unit;
-    $('m-hdg').textContent = Math.round(hdg);
-    $('m-coords').textContent = fmtDM(state.lat, state.lon);
+    $('m-hdg').textContent = hdgKnown ? Math.round(hdg) % 360 : '--';
+    $('m-coords').textContent = pos ? fmtDM(state.lat, state.lon) : 'In attesa del GPS';
 
     $('hud-speed').textContent = `${sp.val} ${sp.unit}`;
     $('hud-alt').textContent = `${altF.val} ${altF.unit}`;
-    $('hud-hdg').textContent = `${Math.round(hdg)}° ${cardinal(hdg)}`;
+    $('hud-hdg').textContent = hdgKnown ? `${Math.round(hdg) % 360}° ${cardinal(hdg)}` : '--';
     $('hud-sunset').textContent = state.sunsetStr;
-    $('hud-coords').textContent = `${fmtDD(state.lat, state.lon)}  •  ${fmtUTM(state.lat, state.lon)}`;
+    $('hud-coords').textContent = !pos ? 'In attesa del GPS' : `${fmtDD(state.lat, state.lon)}  •  ${fmtUTM(state.lat, state.lon)}`;
   }
 
   $('north-seg').addEventListener('click', (e) => {
@@ -1982,7 +2074,10 @@
   document.querySelectorAll('[data-copy]').forEach(btn => {
     btn.addEventListener('click', () => copyText($(btn.dataset.copy).textContent));
   });
-  $('btn-copy-cur').addEventListener('click', () => copyText(fmtDD(state.lat, state.lon)));
+  $('btn-copy-cur').addEventListener('click', () => {
+    if (state.hasPos) copyText(fmtDD(state.lat, state.lon));
+    else toast('Posizione non ancora disponibile');
+  });
 
   // ==================== SENSORS (GPS & ORIENTATION) ====================
   function onDeviceOrientation(ev) {
@@ -2037,13 +2132,14 @@
   let lastGeocode = 0;
   async function reverseGeocode(lat, lon) {
     const now = Date.now();
-    if (now - lastGeocode < 25000) return;
+    if (state.mode === 'demo' || now - lastGeocode < 25000) return;
     lastGeocode = now;
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=13`);
       const d = await r.json();
       const a = d.address || {};
       const label = a.city || a.town || a.village || a.municipality || a.county || 'Posizione attuale';
+      if (state.mode === 'demo' || !state.hasPos) return; // changed while waiting
       state.placeName = label;
       $('sheet-place').textContent = label;
       if (state.weatherSource === 'cur') $('w-place').textContent = label;
@@ -2051,6 +2147,7 @@
   }
 
   function applyPosition(lat, lon, alt, speedKmh, accuracy, isInitial) {
+    state.hasPos = true;
     state.lat = lat;
     state.lon = lon;
     if (alt != null && !isNaN(alt)) state.alt = alt;
@@ -2058,26 +2155,61 @@
     state.accuracy = accuracy;
 
     gpsMarker.setLatLng([lat, lon]);
+    if (!map.hasLayer(gpsMarker)) gpsMarker.addTo(map);
+    if (state.mode === 'live') {
+      try { localStorage.setItem('qg_last_area', JSON.stringify([+lat.toFixed(2), +lon.toFixed(2)])); } catch {}
+    }
     if (isInitial) map.setView([lat, lon], 13);
-    if (inspectLine && state.inspected) {
-      inspectLine.setLatLngs([[lat, lon], [state.inspected.lat, state.inspected.lon]]);
+    if (state.inspected) {
+      drawInspectLine();
       updateInspectorUI();
     }
     updateCompassUI();
     updateAstronomyUI();
+    updateTrack();
+    updatePointDistances();
     reverseGeocode(lat, lon);
+  }
+
+  // Forget everything tied to the previous source: demo data must never pass for real
+  function resetPosition() {
+    Object.assign(state, { hasPos: false, lat: null, lon: null, alt: null, speedKmh: null, accuracy: null, placeName: null, courseKnown: false });
+    if (state.headingSource === 'none') state.headingMag = 0;
+    lastGeocode = 0;
+    map.removeLayer(gpsMarker);
+    drawInspectLine();
+    updateInspectorUI();
+    updateCompassUI();
+    updateAstronomyUI();
+    updateTrack();
+    updatePointDistances();
+  }
+
+  function setMode(mode) {
+    if (mode === state.mode) return;
+    state.mode = mode;
+    stopGPS();
+    resetPosition();
+    syncSettingsUI();
+    startGPS();
+    toast(mode === 'demo' ? 'Modalità Demo: posizione simulata' : 'GPS reale attivo');
   }
 
   function startGPS() {
     stopGPS();
-    $('gps-dot').className = 'status-dot';
-    $('gps-mode-label').textContent = 'GPS';
+    $('gps-dot').className = 'status-dot demo';
+    $('gps-mode-label').textContent = 'GPS...';
+    if (!state.hasPos) {
+      $('sheet-place').textContent = 'In attesa del GPS';
+      loadWeather();
+    }
 
     if (state.mode === 'demo') {
       $('gps-dot').className = 'status-dot demo';
       $('gps-mode-label').textContent = 'DEMO';
-      $('sheet-place').textContent = state.placeName + ' (Demo)';
-      applyPosition(state.lat, state.lon, 185, 4.2, null, false);
+      state.placeName = 'Magliano Sabina (Demo)';
+      $('sheet-place').textContent = state.placeName;
+      applyPosition(42.2799, 12.5135, 185, 4.2, null, true);
       let t = 0;
       state.demoTimer = setInterval(() => {
         t += 0.08;
@@ -2092,7 +2224,7 @@
     if (!navigator.geolocation) {
       $('gps-dot').className = 'status-dot warn';
       $('gps-mode-label').textContent = 'NO GPS';
-      loadWeather();
+      $('sheet-place').textContent = 'GPS non disponibile';
       return;
     }
 
@@ -2103,19 +2235,22 @@
         const c = pos.coords;
         const kmh = c.speed != null && c.speed >= 0 ? c.speed * 3.6 : 0;
         if (c.heading != null && !isNaN(c.heading) && kmh > 3 && state.headingSource === 'none') {
-          state.headingMag = c.heading;
+          state.headingMag = c.heading - approxDeclination(c.latitude, c.longitude); // course is from true north
+          state.courseKnown = true;
         }
+        $('gps-dot').className = 'status-dot';
+        $('gps-mode-label').textContent = 'GPS';
+        if (!state.placeName) $('sheet-place').textContent = 'Posizione attuale';
         applyPosition(c.latitude, c.longitude, c.altitude, kmh, c.accuracy, firstFix);
         if (firstFix) {
           firstFix = false;
           loadWeather();
         }
       },
-      () => {
+      (err) => {
         $('gps-dot').className = 'status-dot warn';
         $('gps-mode-label').textContent = 'GPS OFF';
-        $('sheet-place').textContent = state.placeName;
-        loadWeather();
+        if (!state.hasPos) $('sheet-place').textContent = err.code === 1 ? 'Posizione non autorizzata' : 'Segnale GPS assente';
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 }
     );
@@ -2127,11 +2262,10 @@
   }
 
   $('gps-mode-pill').addEventListener('click', () => {
-    state.mode = state.mode === 'live' ? 'demo' : 'live';
-    localStorage.setItem('qg_mode', state.mode);
-    syncSettingsUI();
+    // In demo a tap goes back to reality; otherwise it retries the GPS
+    if (state.mode === 'demo') { setMode('live'); return; }
     startGPS();
-    toast(state.mode === 'demo' ? 'Modalità Demo attiva' : 'GPS Live attivo');
+    toast('Ricerca posizione...');
   });
 
   // ==================== WEATHER & AIR QUALITY ====================
@@ -2158,7 +2292,14 @@
     const usePt = state.weatherSource === 'pt' && state.inspected;
     const lat = usePt ? state.inspected.lat : state.lat;
     const lon = usePt ? state.inspected.lon : state.lon;
-    const label = usePt ? state.inspected.name : state.placeName;
+    const label = usePt ? state.inspected.name : (state.placeName || 'Posizione attuale');
+    const req = loadWeather.req = (loadWeather.req || 0) + 1;
+    $('view-weather').classList.toggle('no-pos', lat == null);
+    if (lat == null) {
+      state.weatherData = null;
+      $('w-loc-sub').textContent = 'In attesa della posizione';
+      return;
+    }
     $('w-place').textContent = label;
     $('w-loc-sub').textContent = `${fmtDD(lat, lon)} • Open-Meteo`;
 
@@ -2167,8 +2308,11 @@
 
     try {
       const [wRes, aRes] = await Promise.all([fetch(wUrl), fetch(aUrl).catch(() => null)]);
-      state.weatherData = await wRes.json();
-      state.aqiData = aRes && aRes.ok ? await aRes.json() : null;
+      const wData = await wRes.json();
+      const aData = aRes && aRes.ok ? await aRes.json() : null;
+      if (req !== loadWeather.req) return; // a newer request replaced this one
+      state.weatherData = wData;
+      state.aqiData = aData;
       renderWeather();
     } catch {
       $('w-updated').textContent = 'Offline: impossibile aggiornare il bollettino';
@@ -2372,6 +2516,7 @@
     const usePt = state.weatherSource === 'pt' && state.inspected;
     const lat = usePt ? state.inspected.lat : state.lat;
     const lon = usePt ? state.inspected.lon : state.lon;
+    if (lat == null) { state.sunsetStr = '--:--'; return; }
     const now = new Date();
     const s = calcSolarTimes(now, lat, lon);
     const m = calcMoonPhase(now);
@@ -2463,13 +2608,12 @@
     state.units = b.dataset.val;
     localStorage.setItem('qg_units', state.units);
     syncSettingsUI(); updateCompassUI(); updateInspectorUI();
+    renderTracks(); updateTrackUI(); updatePointDistances();
     if (state.weatherData) renderWeather();
   });
   $('mode-seg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    state.mode = b.dataset.val;
-    localStorage.setItem('qg_mode', state.mode);
-    syncSettingsUI(); startGPS();
+    setMode(b.dataset.val);
   });
   $('btn-refresh-weather').addEventListener('click', () => { loadWeather(); toast('Aggiornamento meteo...'); });
 
@@ -2493,6 +2637,7 @@
   const pointsLayer = L.layerGroup().addTo(map);
   let points = loadPoints();
   let draft = null; // point being created or edited
+  let libTab = 'points';
 
   function validPoint(p) {
     return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
@@ -2533,8 +2678,10 @@
     return n;
   }
 
+  const currentPos = () => state.mode === 'demo' ? (state.hasPos ? state : null) : realFix;
+
   function pointDistance(p) {
-    const from = state.mode === 'demo' ? state : realFix;
+    const from = currentPos();
     if (!from) return 'distanza: serve il GPS';
     const brg = initialBearing(from.lat, from.lon, p.lat, p.lon);
     return `${fmtDist(haversineKm(from.lat, from.lon, p.lat, p.lon))} • ${Math.round(brg) % 360}° ${cardinal(brg)}`;
@@ -2567,9 +2714,10 @@
       row.append(open, edit);
       list.appendChild(row);
     });
-    $('btn-export-points').disabled = !points.length;
+    syncExport();
     syncSaveButton();
   }
+  function syncExport() { $('btn-export-points').disabled = !points.length && !tracks.length; }
 
   function updatePointDistances() {
     if (!$('points-overlay').classList.contains('open')) return;
@@ -2597,7 +2745,13 @@
     $('btn-ins-save').textContent = saved ? 'Modifica' : 'Salva';
   }
 
-  function openPoints() {
+  function openPoints(tab) {
+    if (tab === 'points' || tab === 'tracks') libTab = tab;
+    $('lib-points').style.display = libTab === 'points' ? '' : 'none';
+    $('lib-tracks').style.display = libTab === 'tracks' ? '' : 'none';
+    $('lib-seg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.lib === libTab));
+    $('track-view').style.display = 'none';
+    openTrackId = null;
     $('points-list-view').style.display = '';
     $('point-form').style.display = 'none';
     draft = null;
@@ -2619,6 +2773,7 @@
     $('btn-delete-point').style.display = saved ? '' : 'none';
     syncKinds();
     $('points-list-view').style.display = 'none';
+    $('track-view').style.display = 'none';
     $('point-form').style.display = '';
     $('points-overlay').classList.add('open');
   }
@@ -2658,7 +2813,7 @@
       syncSaveButton();
     }
     toast('Punto salvato');
-    openPoints();
+    openPoints('points');
   });
 
   $('btn-delete-point').addEventListener('click', () => {
@@ -2698,7 +2853,8 @@
       state.inspected.name = state.inspected.name || 'Punto sulla mappa';
     }
   });
-  $('btn-open-points').addEventListener('click', openPoints);
+  $('btn-open-points').addEventListener('click', () => openPoints());
+  $('lib-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openPoints(b.dataset.lib); });
   $('btn-close-points').addEventListener('click', closePoints);
   $('btn-cancel-point').addEventListener('click', openPoints);
 
@@ -2713,12 +2869,16 @@
       + `    <name>${xmlEsc(p.name)}</name>\n`
       + (p.note ? `    <desc>${xmlEsc(p.note)}</desc>\n` : '')
       + `    <type>${kindOf(p)}</type>\n  </wpt>`).join('\n');
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Quickgets Geo" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n</gpx>\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Quickgets Geo" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}${wpts && '\n'}${tracksToGPX()}</gpx>\n`;
   }
 
-  function gpxToPoints(text) {
+  function parseGPX(text) {
     const doc = new DOMParser().parseFromString(text, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length || doc.documentElement.localName !== 'gpx') throw new Error('not a GPX');
+    return doc;
+  }
+
+  function gpxToPoints(doc) {
     return [...doc.getElementsByTagNameNS('*', 'wpt')].map(w => {
       const get = (t) => [...w.children].find(c => c.localName === t)?.textContent.trim() || '';
       const type = get('type');
@@ -2736,7 +2896,7 @@
   }
 
   $('btn-export-points').addEventListener('click', async () => {
-    const name = `quickgets-punti-${new Date().toISOString().slice(0, 10)}.gpx`;
+    const name = `quickgets-${new Date().toISOString().slice(0, 10)}.gpx`;
     const file = new File([pointsToGPX()], name, { type: 'application/gpx+xml' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
@@ -2754,14 +2914,25 @@
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    let found;
-    try { found = gpxToPoints(await file.text()); }
-    catch { toast('File GPX non valido'); return; }
-    const key = (p) => `${p.name}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`;
-    const seen = new Set(points.map(key));
-    const fresh = found.filter(p => !seen.has(key(p)) && seen.add(key(p)));
-    if (!fresh.length) { toast(found.length ? 'Punti già presenti' : 'Nessun punto nel file'); return; }
-    if (commitPoints([...points, ...fresh])) toast(`Punti importati: ${fresh.length}`);
+    let found, foundTracks;
+    try {
+      const doc = parseGPX(await file.text());
+      found = gpxToPoints(doc);
+      foundTracks = gpxToTracks(doc, file.name.replace(/\.[^.]*$/, '') || 'Percorso');
+    } catch { toast('File GPX non valido'); return; }
+    if (!found.length && !foundTracks.length) { toast('Nessun punto o percorso nel file'); return; }
+    const onlyNew = (items, old, key) => {
+      const seen = new Set(old.map(key));
+      return items.filter(x => !seen.has(key(x)) && seen.add(key(x)));
+    };
+    const fresh = onlyNew(found, points, p => `${p.name}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`);
+    const freshTracks = onlyNew(foundTracks, tracks, t => `${t.name}|${JSON.stringify([t.segs.map(x => x.length), t.segs[0][0], t.segs.at(-1).at(-1)])}`);
+    if (!fresh.length && !freshTracks.length) { toast('Contenuto già presente'); return; }
+    if (freshTracks.length && !commitTracks([...tracks, ...freshTracks])) return;
+    if (fresh.length && !commitPoints([...points, ...fresh])) return;
+    if (freshTracks.length === 1) openTrack(freshTracks[0]);
+    else openPoints(freshTracks.length ? 'tracks' : 'points');
+    toast('Importati: ' + [freshTracks.length && (freshTracks.length === 1 ? '1 percorso' : `${freshTracks.length} percorsi`), fresh.length && (fresh.length === 1 ? '1 punto' : `${fresh.length} punti`)].filter(Boolean).join(', '));
   });
 
   // ==================== SOS ====================
@@ -2848,7 +3019,347 @@
     else closePoints();
   });
 
+  // ==================== TRACKS (GPX) ====================
+  // Stored as { id, name, segs: [[[lat, lon, ele|null], ...], ...] }
+  const TRACKS_KEY = 'qg_tracks', ACTIVE_KEY = 'qg_track_active';
+  const MAX_TRACK_POINTS = 8000;
+  const trackLayer = L.layerGroup().addTo(map);
+  const trackInfo = new Map(); // id -> derived data, rebuilt when a track changes
+  let tracks = loadTracks();
+  let active = loadActive(); // { id, along: km | null }
+  let activeMatch = null;    // { along, off (km), on }
+  let openTrackId = null;    // track shown in the detail view
+
+  function loadTracks() {
+    const raw = localStorage.getItem(TRACKS_KEY);
+    if (!raw) return [];
+    try { return JSON.parse(raw).filter(t => t?.segs?.length); }
+    catch { localStorage.setItem(TRACKS_KEY + '_damaged', raw); return []; }
+  }
+  function loadActive() {
+    try {
+      const a = JSON.parse(localStorage.getItem(ACTIVE_KEY));
+      return a && tracks.some(t => t.id === a.id) ? a : null;
+    } catch { return null; }
+  }
+  function saveActive() {
+    try {
+      if (active) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active));
+      else localStorage.removeItem(ACTIVE_KEY);
+    } catch {}
+  }
+  function commitTracks(next) {
+    try { localStorage.setItem(TRACKS_KEY, JSON.stringify(next)); }
+    catch { toast('Memoria piena: percorso non salvato'); return false; }
+    tracks = next;
+    navigator.storage?.persist?.().catch(() => {});
+    renderTracks();
+    return true;
+  }
+
+  // Climb counts only changes of at least 5 m, otherwise GPS noise inflates it
+  function trackData(t) {
+    if (trackInfo.has(t.id)) return trackInfo.get(t.id);
+    const pts = [], cum = [], gap = [];
+    let km = 0;
+    t.segs.forEach(seg => seg.forEach((p, i) => {
+      if (i > 0) km += haversineKm(seg[i - 1][0], seg[i - 1][1], p[0], p[1]);
+      pts.push(p); cum.push(km); gap.push(i === 0);
+    }));
+    const known = pts.map(p => p[2]).filter(e => e != null);
+    const min = known.reduce((a, b) => Math.min(a, b), Infinity), max = known.reduce((a, b) => Math.max(a, b), -Infinity);
+    // Many exporters write a constant 0 when they have no elevation
+    const hasEle = known.length > pts.length * 0.5 && max > min;
+    const ele = [], climb = [];
+    let up = 0, down = 0;
+    if (hasEle) {
+      let last = known[0], ref = known[0];
+      pts.forEach(p => {
+        if (p[2] != null) last = p[2];
+        ele.push(last);
+        if (last - ref >= 5) { up += last - ref; ref = last; }
+        else if (ref - last >= 5) { down += ref - last; ref = last; }
+        climb.push(up);
+      });
+    }
+    const d = { pts, cum, gap, km, hasEle, ele, climb, up, down, min, max };
+    trackInfo.set(t.id, d);
+    return d;
+  }
+
+  // Nearest place on the track. Where the path passes twice (loops, there and back)
+  // prefer the passage that continues from the last known progress.
+  function matchTrack(d, pos, last) {
+    const ky = toRad(1) * 6371, kx = ky * Math.cos(toRad(pos.lat));
+    const cand = [];
+    let best = Infinity;
+    for (let i = 1; i < d.pts.length; i++) {
+      if (d.gap[i]) continue;
+      const a = d.pts[i - 1], b = d.pts[i];
+      const ax = (a[1] - pos.lon) * kx, ay = (a[0] - pos.lat) * ky;
+      const dx = (b[1] - a[1]) * kx, dy = (b[0] - a[0]) * ky;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 ? clamp(-(ax * dx + ay * dy) / len2, 0, 1) : 0;
+      const off = Math.hypot(ax + t * dx, ay + t * dy);
+      if (off < best) best = off;
+      if (off <= best + 0.02) cand.push({ off, along: d.cum[i - 1] + t * (d.cum[i] - d.cum[i - 1]), i });
+    }
+    let pick = null, cost = Infinity;
+    cand.forEach(c => {
+      if (c.off > best + 0.02) return;
+      const step = last == null ? 0 : c.along - last;
+      const k = c.off * 3 + (step < 0 ? -2 * step : step);
+      if (k < cost) { cost = k; pick = c; }
+    });
+    return pick;
+  }
+
+  const activeTrack = () => active && tracks.find(t => t.id === active.id);
+  const signedAlt = (m) => { const f = fmtAlt(m); return `${f.val} ${f.unit}`; };
+
+  function updateTrack() {
+    const t = activeTrack();
+    const pos = currentPos();
+    const wasOn = activeMatch?.on;
+    activeMatch = null;
+    if (t && pos) {
+      const d = trackData(t);
+      const m = matchTrack(d, pos, active.along);
+      if (m) {
+        const tolerance = Math.max(0.05, (pos.acc || 0) * 2 / 1000);
+        activeMatch = { ...m, on: m.off <= tolerance };
+        if (activeMatch.on) {
+          if (active.along == null || Math.abs(active.along - m.along) > 0.02) { active.along = m.along; saveActive(); }
+        } else if (wasOn) {
+          toast(`Fuori percorso: ${fmtDist(m.off)}`);
+        }
+      }
+    }
+    updateTrackUI();
+  }
+
+  function updateTrackUI() {
+    const t = activeTrack();
+    $('track-strip').style.display = t ? 'flex' : 'none';
+    if (!t) return;
+    const d = trackData(t), m = activeMatch;
+    let msg, warn = false;
+    if (!m) msg = `${fmtDist(d.km)}${d.hasEle ? ` • ↑ ${signedAlt(d.up)}` : ''} • in attesa del GPS`;
+    else if (m.on) {
+      const left = d.km - m.along;
+      msg = left < 0.03 ? 'Sei all\'arrivo' : `Mancano ${fmtDist(left)}${d.hasEle ? ` • ↑ ${signedAlt(Math.max(0, d.up - d.climb[m.i - 1]))}` : ''}`;
+    } else if (m.off < 1) { msg = `⚠ Fuori percorso: ${fmtDist(m.off)}`; warn = true; }
+    else msg = `A ${fmtDist(m.off)} dal percorso`;
+    $('ts-name').textContent = t.name;
+    $('ts-info').textContent = msg;
+    $('ts-info').classList.toggle('warn', warn);
+    if (openTrackId === t.id && $('track-view').style.display !== 'none') drawProfile(t);
+  }
+
+  function drawTrack() {
+    trackLayer.clearLayers();
+    const t = activeTrack();
+    if (!t) return;
+    const lines = t.segs.map(s => s.map(p => [p[0], p[1]]));
+    // interactive: false, so tapping the path still inspects the map
+    L.polyline(lines, { color: '#fff', weight: 8, opacity: 0.85, interactive: false }).addTo(trackLayer);
+    L.polyline(lines, { color: '#d6249f', weight: 4, interactive: false }).addTo(trackLayer);
+    const end = (p, cls, text) => L.marker(p, { interactive: false, icon: L.divIcon({ className: '', html: `<div class="track-end ${cls}">${text}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(trackLayer);
+    end(lines.at(-1).at(-1), 'finish', 'B');
+    end(lines[0][0], 'start', 'A');
+  }
+
+  function setActiveTrack(t) {
+    active = t ? { id: t.id, along: null } : null;
+    activeMatch = null;
+    saveActive();
+    drawTrack();
+    updateTrack();
+    renderTracks();
+  }
+
+  function fitTrack(t) {
+    const box = document.querySelector('.map-sheet').getBoundingClientRect();
+    const size = map.getSize();
+    const phone = box.width > size.x * 0.6;
+    const bottom = phone && box.top > size.y * 0.35 ? size.y - box.top + 20 : 30;
+    map.fitBounds(L.latLngBounds(trackData(t).pts.map(p => [p[0], p[1]])), {
+      paddingTopLeft: [phone ? 30 : box.right + 20, 80], paddingBottomRight: [phone ? 30 : 80, bottom], maxZoom: 16
+    });
+  }
+
+  function renderTracks() {
+    const list = $('tracks-list');
+    list.textContent = '';
+    if (!tracks.length) list.appendChild(el('div', 'points-empty', 'Nessun percorso. Scarica un sentiero in formato GPX e aprilo con "Importa GPX".'));
+    tracks.forEach(t => {
+      const d = trackData(t);
+      const row = el('div', 'point-row');
+      const open = el('button', 'point-open');
+      const text = el('div', 'point-text');
+      text.append(el('div', 'point-name', t.name),
+        el('div', 'point-info tabular', fmtDist(d.km) + (d.hasEle ? ` • ↑ ${signedAlt(d.up)} • ↓ ${signedAlt(d.down)}` : ' • senza quote')));
+      open.append(el('span', 'point-icon', '🥾'), text);
+      open.addEventListener('click', () => openTrack(t));
+      row.appendChild(open);
+      if (active?.id === t.id) row.appendChild(el('span', 'track-badge', 'Sulla mappa'));
+      list.appendChild(row);
+    });
+    syncExport();
+  }
+
+  // Hiking time: 4 km/h on the flat, 300 m/h up, 500 m/h down; the longer plus half the shorter
+  function hikingTime(d) {
+    const flat = d.km / 4, vert = d.up / 300 + d.down / 500;
+    const min = Math.round((Math.max(flat, vert) + Math.min(flat, vert) / 2) * 12) * 5;
+    return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+  }
+
+  function openTrack(t) {
+    openPoints('tracks');
+    openTrackId = t.id;
+    const d = trackData(t);
+    $('track-title').textContent = t.name;
+    $('tk-dist').textContent = fmtDist(d.km);
+    $('tk-up').textContent = d.hasEle ? signedAlt(d.up) : '--';
+    $('tk-down').textContent = d.hasEle ? signedAlt(d.down) : '--';
+    $('tk-min').textContent = d.hasEle ? signedAlt(d.min) : '--';
+    $('tk-max').textContent = d.hasEle ? signedAlt(d.max) : '--';
+    $('tk-time').textContent = d.hasEle ? hikingTime(d) : '--';
+    $('profile-wrap').style.display = d.hasEle ? '' : 'none';
+    $('btn-track-show').textContent = active?.id === t.id ? 'Vedi sulla mappa' : 'Usa sulla mappa';
+    $('points-list-view').style.display = 'none';
+    $('track-view').style.display = '';
+    $('profile-readout').textContent = d.hasEle ? 'Tocca il profilo per leggere le quote' : 'Il file non contiene le quote: profilo non disponibile.';
+    drawProfile(t); // replaces the hint with the current position, when on the track
+  }
+
+  const PROFILE = { h: 150, l: 46, r: 12, t: 12, b: 22 };
+  function drawProfile(t, scrubKm = null) {
+    const d = trackData(t), svg = $('profile');
+    const W = svg.clientWidth;
+    if (!d.hasEle || !W || !d.km) return;
+    const { h: H, l, r, t: top, b } = PROFILE;
+    // At least 50 m of range, so a flat walk does not look like a mountain
+    const spare = Math.max(0, 50 - (d.max - d.min)) / 2;
+    const lo = d.min - spare, hi = d.max + spare;
+    const x = (km) => l + km / d.km * (W - l - r);
+    const y = (e) => top + (hi - e) / (hi - lo) * (H - top - b);
+    const path = [];
+    let lastX = -9;
+    d.cum.forEach((km, i) => {
+      const px = x(km);
+      const extreme = d.ele[i] === d.min || d.ele[i] === d.max;
+      if (px - lastX < 0.8 && !extreme && i < d.cum.length - 1) return;
+      path.push(`${px.toFixed(1)},${y(d.ele[i]).toFixed(1)}`);
+      lastX = px;
+    });
+    const line = 'M' + path.join('L');
+    const base = H - b;
+    let out = [hi, (hi + lo) / 2, lo].map(e =>
+      `<line class="grid" x1="${l}" x2="${W - r}" y1="${y(e)}" y2="${y(e)}"/><text x="${l - 6}" y="${y(e) + 3.5}" text-anchor="end">${signedAlt(e)}</text>`).join('');
+    out += `<text x="${l}" y="${H - 6}">0</text><text x="${x(d.km / 2)}" y="${H - 6}" text-anchor="middle">${fmtDist(d.km / 2)}</text><text x="${W - r}" y="${H - 6}" text-anchor="end">${fmtDist(d.km)}</text>`;
+    out += `<path class="area" d="${line}L${x(d.km)},${base}L${l},${base}Z"/><path class="line" d="${line}"/>`;
+    const eleAt = (km) => {
+      let i = d.cum.findIndex(c => c >= km);
+      if (i < 1) i = i < 0 ? d.cum.length - 1 : 1;
+      const w = d.cum[i] - d.cum[i - 1];
+      return w ? d.ele[i - 1] + (d.ele[i] - d.ele[i - 1]) * clamp((km - d.cum[i - 1]) / w, 0, 1) : d.ele[i];
+    };
+    if (active?.id === t.id && activeMatch?.on) {
+      const e = eleAt(activeMatch.along);
+      out += `<circle class="here" cx="${x(activeMatch.along)}" cy="${y(e)}" r="6"/>`;
+      if (scrubKm == null) $('profile-readout').textContent = `Sei qui: ${fmtDist(activeMatch.along)} • ${signedAlt(e)}`;
+    }
+    if (scrubKm != null) {
+      const e = eleAt(scrubKm);
+      out += `<line class="cursor" x1="${x(scrubKm)}" x2="${x(scrubKm)}" y1="${top}" y2="${base}"/><circle class="dot" cx="${x(scrubKm)}" cy="${y(e)}" r="4.5"/>`;
+      $('profile-readout').textContent = `${fmtDist(scrubKm)} dalla partenza • ${signedAlt(e)}`;
+    }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('aria-label', `Profilo altimetrico: da ${signedAlt(d.min)} a ${signedAlt(d.max)}, salita ${signedAlt(d.up)}, discesa ${signedAlt(d.down)}`);
+    svg.innerHTML = out;
+  }
+
+  function scrubProfile(e) {
+    const t = tracks.find(x => x.id === openTrackId);
+    if (!t) return;
+    const box = $('profile').getBoundingClientRect();
+    drawProfile(t, clamp((e.clientX - box.left - PROFILE.l) / (box.width - PROFILE.l - PROFILE.r), 0, 1) * trackData(t).km);
+  }
+  $('profile').addEventListener('pointerdown', scrubProfile);
+  $('profile').addEventListener('pointermove', scrubProfile);
+  window.addEventListener('resize', () => {
+    const t = tracks.find(x => x.id === openTrackId);
+    if (t && $('track-view').style.display !== 'none') drawProfile(t);
+  });
+
+  $('btn-track-back').addEventListener('click', () => openPoints('tracks'));
+  $('btn-track-show').addEventListener('click', () => {
+    const t = tracks.find(x => x.id === openTrackId);
+    if (active?.id !== t.id) setActiveTrack(t);
+    closePoints();
+    switchTab('map');
+    requestAnimationFrame(() => fitTrack(t));
+  });
+  $('btn-track-reverse').addEventListener('click', () => {
+    const t = tracks.find(x => x.id === openTrackId);
+    const rev = { ...t, segs: t.segs.map(s => [...s].reverse()).reverse() };
+    trackInfo.delete(t.id);
+    if (!commitTracks(tracks.map(x => x === t ? rev : x))) { trackInfo.delete(t.id); return; }
+    if (active?.id === t.id) setActiveTrack(rev);
+    openTrack(rev);
+    toast('Direzione invertita');
+  });
+  $('btn-track-rename').addEventListener('click', () => {
+    const t = tracks.find(x => x.id === openTrackId);
+    const name = prompt('Nome del percorso', t.name)?.trim().slice(0, 80);
+    if (!name) return;
+    const next = { ...t, name };
+    if (commitTracks(tracks.map(x => x === t ? next : x))) { openTrack(next); updateTrackUI(); }
+  });
+  $('btn-track-delete').addEventListener('click', () => {
+    const t = tracks.find(x => x.id === openTrackId);
+    if (!confirm(`Eliminare il percorso "${t.name}"?`)) return;
+    if (!commitTracks(tracks.filter(x => x !== t))) return;
+    trackInfo.delete(t.id);
+    if (active?.id === t.id) setActiveTrack(null);
+    openPoints('tracks');
+    toast('Percorso eliminato');
+  });
+  $('btn-track-detail').addEventListener('click', () => openTrack(activeTrack()));
+  $('btn-track-hide').addEventListener('click', () => setActiveTrack(null));
+
+  function gpxToTracks(doc, fallback) {
+    const child = (n, tag) => [...n.children].find(c => c.localName === tag);
+    const read = (nodes) => nodes.map(n => {
+      const e = child(n, 'ele')?.textContent.trim();
+      return [+parseFloat(n.getAttribute('lat')).toFixed(5), +parseFloat(n.getAttribute('lon')).toFixed(5), e && Number.isFinite(+e) ? Math.round(+e * 10) / 10 : null];
+    }).filter(p => validPoint({ lat: p[0], lon: p[1] }));
+    const all = (n, tag) => [...n.getElementsByTagNameNS('*', tag)];
+    const found = [
+      ...all(doc, 'trk').map(n => [n, all(n, 'trkseg').map(s => read(all(s, 'trkpt')))]),
+      ...all(doc, 'rte').map(n => [n, [read(all(n, 'rtept'))]])
+    ];
+    return found.map(([n, raw]) => {
+      let segs = raw.filter(s => s.length > 1);
+      const total = segs.reduce((a, s) => a + s.length, 0);
+      const step = Math.ceil(total / MAX_TRACK_POINTS);
+      if (step > 1) segs = segs.map(s => s.filter((_, i) => i % step === 0 || i === s.length - 1));
+      return { id: newId(), name: (child(n, 'name')?.textContent.trim() || fallback).slice(0, 80), segs };
+    }).filter(t => t.segs.length);
+  }
+
+  function tracksToGPX() {
+    return tracks.map(t => `  <trk>\n    <name>${xmlEsc(t.name)}</name>\n` + t.segs.map(s => '    <trkseg>\n'
+      + s.map(p => `      <trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>\n`).join('')
+      + '    </trkseg>\n').join('') + '  </trk>\n').join('');
+  }
+
   renderPoints();
+  renderTracks();
+  drawTrack();
+  updateTrackUI();
 
   // ==================== SERVICE WORKER ====================
   if ('serviceWorker' in navigator) {
