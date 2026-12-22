@@ -346,6 +346,9 @@
       bottom: var(--nav-clearance-bottom);
       border-radius: 24px;
       padding: 12px 14px;
+      /* never cover the top bar: the SOS button must stay reachable */
+      max-height: calc(100% - var(--nav-clearance-top) - var(--nav-clearance-bottom) - 46px);
+      overflow-y: auto;
       transition: transform 0.25s ease;
     }
     @media (min-width: 768px) and (min-height: 600px) {
@@ -743,6 +746,112 @@
       border: 3px solid #fff;
       box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
+
+    /* ==================== SAVED POINTS & SOS PANELS ==================== */
+    .panel-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .panel-overlay.open { display: flex; }
+    .panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: calc(100% - var(--safe-top) - 20px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 26px 26px 0 0;
+      background: var(--bg-elevated);
+      border: 0.5px solid var(--hairline);
+      padding: 18px calc(16px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    }
+    @media (min-width: 768px) and (min-height: 600px) {
+      .panel-overlay { align-items: center; }
+      .panel { border-radius: 26px; }
+    }
+    .panel-title { font-size: 20px; font-weight: 700; margin: 0; }
+    .panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .panel .chip-btn { padding: 9px 14px; font-size: 13px; }
+    .chip-btn:disabled { opacity: 0.4; cursor: default; }
+    .chip-btn.danger { color: var(--danger); }
+
+    .point-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--hairline);
+    }
+    .point-open {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: var(--font);
+      text-align: left;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+    .point-icon { font-size: 22px; flex-shrink: 0; }
+    .point-text { min-width: 0; }
+    .point-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .point-info { font-size: 12px; color: var(--fg-2); margin-top: 2px; overflow-wrap: anywhere; }
+    .points-empty { padding: 20px 4px; font-size: 14px; color: var(--fg-2); text-align: center; }
+
+    .field { display: block; margin-top: 12px; font-size: 12px; color: var(--fg-2); }
+    .field input, .field textarea {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 0.5px solid var(--hairline);
+      background: rgba(128, 140, 155, 0.14);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 16px; /* below 16px iOS zooms the page on focus */
+    }
+    .field textarea { resize: vertical; min-height: 64px; }
+    .kind-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .kind-list .chip-btn.active { background: var(--accent); color: #fff; }
+
+    .point-marker {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      background: #fff;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    .sos-pill { background: #d70015; color: #fff; letter-spacing: 0.04em; box-shadow: var(--glass-shadow); }
+    .sos-call {
+      display: block;
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 18px;
+      background: #d70015;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+    }
+    .sos-status { margin-top: 14px; font-size: 13.5px; font-weight: 600; }
+    .sos-status.ok { color: var(--success); }
+    .sos-status.warn { color: var(--accent-warm); }
+    .sos-status.err { color: var(--danger); }
+    .sos-coords { font-size: clamp(24px, 7.4vw, 34px); font-weight: 700; line-height: 1.25; margin-top: 6px; }
+    .sos-alt { font-size: 13px; color: var(--fg-2); margin-top: 6px; }
+    .sos-note { font-size: 12px; color: var(--fg-2); margin-top: 14px; line-height: 1.45; }
   </style>
 </head>
 <body>
@@ -786,6 +895,8 @@
         <span id="gps-dot" class="status-dot"></span>
         <span id="gps-mode-label">GPS</span>
       </button>
+      <button id="btn-sos" class="status-pill sos-pill" aria-label="Apri scheda SOS">SOS
+      </button>
     </div>
 
     <div class="map-controls">
@@ -806,7 +917,10 @@
           <div id="sheet-place" class="sheet-place">Acquisizione posizione...</div>
           <div id="sheet-sub" class="sheet-sub tabular">Tocca la mappa per ispezionare un punto</div>
         </div>
-        <button id="btn-open-hud-quick" class="chip-btn">HUD</button>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button id="btn-open-points" class="chip-btn">Punti</button>
+          <button id="btn-open-hud-quick" class="chip-btn">HUD</button>
+        </div>
       </div>
 
       <div class="kpi-grid tabular">
@@ -854,6 +968,7 @@
         </div>
         <div class="inspector-actions">
           <button id="btn-ins-weather" class="chip-btn primary" data-i18n="pt_weather">Meteo punto</button>
+          <button id="btn-ins-save" class="chip-btn primary">Salva</button>
           <button id="btn-ins-apple" class="chip-btn">Mappe Apple</button>
           <button id="btn-ins-share" class="chip-btn" data-i18n="share">Condividi</button>
         </div>
@@ -1181,7 +1296,7 @@
             <div>Stato Offline (Service Worker)</div>
             <div id="set-sw-state" class="setting-sub">Verifica in corso...</div>
           </div>
-          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.0 PWA</span>
+          <span class="mono" style="font-size:12px;color:var(--fg-2)">v1.1 PWA</span>
         </div>
       </div>
     </div>
@@ -1217,6 +1332,63 @@
     </div>
 
     <div id="hud-coords" class="mono" style="text-align:center;font-size:13px;color:rgba(255,255,255,0.65)">--</div>
+  </div>
+
+  <!-- ==================== SAVED POINTS ==================== -->
+  <div id="points-overlay" class="panel-overlay">
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Punti salvati">
+      <div id="points-list-view">
+        <div class="sheet-head">
+          <h2 class="panel-title">Punti salvati</h2>
+          <button id="btn-close-points" class="chip-btn">Chiudi</button>
+        </div>
+        <button id="btn-save-here" class="chip-btn primary">Salva posizione attuale</button>
+        <div id="points-list" style="margin-top:8px"></div>
+        <div class="panel-actions">
+          <button id="btn-export-points" class="chip-btn">Esporta copia (GPX)</button>
+          <button id="btn-import-points" class="chip-btn">Importa GPX</button>
+          <input id="import-file" type="file" style="display:none">
+        </div>
+        <div class="sos-note">I punti restano solo su questo dispositivo: esporta una copia ogni tanto.</div>
+      </div>
+
+      <form id="point-form" style="display:none" autocomplete="off">
+        <div class="sheet-head">
+          <h2 id="point-form-title" class="panel-title">Nuovo punto</h2>
+          <button type="button" id="btn-cancel-point" class="chip-btn">Annulla</button>
+        </div>
+        <div id="point-form-coords" class="sheet-sub mono"></div>
+        <div id="point-kinds" class="kind-list"></div>
+        <label class="field">Nome<input id="point-name" type="text" maxlength="60"></label>
+        <label class="field">Nota<textarea id="point-note" maxlength="500"></textarea></label>
+        <div class="panel-actions">
+          <button type="submit" class="chip-btn primary">Salva</button>
+          <button type="button" id="btn-delete-point" class="chip-btn danger">Elimina</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SOS ==================== -->
+  <div id="sos-overlay" class="panel-overlay">
+    <div class="panel" role="dialog" aria-modal="true" aria-label="SOS">
+      <div class="sheet-head">
+        <h2 class="panel-title">SOS</h2>
+        <button id="btn-close-sos" class="chip-btn">Chiudi</button>
+      </div>
+      <a class="sos-call" href="tel:112">Chiama il 112</a>
+      <div id="sos-status" class="sos-status" role="status"></div>
+      <div id="sos-coords" class="sos-coords mono">--</div>
+      <div id="sos-dms" class="sos-alt mono"></div>
+      <div id="sos-utm" class="sos-alt mono"></div>
+      <div id="sos-extra" class="sos-alt tabular"></div>
+      <div class="panel-actions">
+        <button id="btn-sos-sms" class="chip-btn primary">SMS a un contatto</button>
+        <button id="btn-sos-share" class="chip-btn">Condividi</button>
+        <button id="btn-sos-copy" class="chip-btn">Copia messaggio</button>
+      </div>
+      <div class="sos-note">Al 112 leggi le coordinate in grande. Il messaggio serve per avvisare familiari o compagni: non sostituisce la chiamata.</div>
+    </div>
   </div>
 
 <script>
@@ -1510,8 +1682,9 @@
   // Tap on map to inspect point
   map.on('click', (e) => inspectPoint(e.latlng.lat, e.latlng.lng, null));
 
-  async function inspectPoint(lat, lon, customName) {
-    state.inspected = { lat, lon, elev: null, name: customName || 'Punto sulla mappa' };
+  async function inspectPoint(lat, lon, customName, saved) {
+    const point = { lat, lon, elev: saved?.elev ?? null, name: customName || 'Punto sulla mappa', savedId: saved?.id };
+    state.inspected = point;
     if (inspectMarker) map.removeLayer(inspectMarker);
     if (inspectLine) map.removeLayer(inspectLine);
     inspectMarker = L.marker([lat, lon], { icon: inspectIcon }).addTo(map);
@@ -1521,12 +1694,15 @@
     $('inspector-box').classList.add('open');
     updateInspectorUI();
 
+    syncSaveButton();
+    if (point.elev != null) return;
+
     // Fetch elevation from Open-Meteo Elevation API
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`);
       const d = await r.json();
       if (Array.isArray(d.elevation) && d.elevation.length) {
-        state.inspected.elev = d.elevation[0];
+        point.elev = d.elevation[0]; // the user may have moved on to another point
         updateInspectorUI();
       }
     } catch {}
@@ -1845,6 +2021,7 @@
     let firstFix = true;
     state.watchId = navigator.geolocation.watchPosition(
       (pos) => {
+        noteRealFix(pos);
         const c = pos.coords;
         const kmh = c.speed != null && c.speed >= 0 ? c.speed * 3.6 : 0;
         if (c.heading != null && !isNaN(c.heading) && kmh > 3 && state.headingSource === 'none') {
@@ -2209,6 +2386,383 @@
     syncSettingsUI(); startGPS();
   });
   $('btn-refresh-weather').addEventListener('click', () => { loadWeather(); toast('Aggiornamento meteo...'); });
+
+  // ==================== REAL GPS FIX ====================
+  // state.lat/lon start from a default place and can be simulated: anything that
+  // matters for safety must only use coordinates coming from the sensor.
+  let realFix = null; // { lat, lon, alt, acc, time }
+
+  function noteRealFix(pos) {
+    const c = pos.coords;
+    realFix = { lat: c.latitude, lon: c.longitude, alt: c.altitude, acc: c.accuracy, time: pos.timestamp || Date.now() };
+    updatePointDistances();
+    updateSOS();
+  }
+
+  // ==================== SAVED POINTS ====================
+  const POINT_KINDS = {
+    car: ['🚗', 'Auto'], camp: ['⛺', 'Campo'], water: ['💧', 'Acqua'], peak: ['⛰️', 'Vetta'], other: ['📍', 'Altro']
+  };
+  const POINTS_KEY = 'qg_points';
+  const pointsLayer = L.layerGroup().addTo(map);
+  let points = loadPoints();
+  let draft = null; // point being created or edited
+
+  function validPoint(p) {
+    return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+  }
+
+  function loadPoints() {
+    const raw = localStorage.getItem(POINTS_KEY);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw).filter(validPoint);
+    } catch {
+      localStorage.setItem(POINTS_KEY + '_damaged', raw); // never lose data silently
+      return [];
+    }
+  }
+
+  // Stores the new list; the one in memory only changes if the write succeeds.
+  function commitPoints(next) {
+    try {
+      localStorage.setItem(POINTS_KEY, JSON.stringify(next));
+    } catch {
+      toast('Memoria piena: punto non salvato');
+      return false;
+    }
+    points = next;
+    navigator.storage?.persist?.().catch(() => {});
+    renderPoints();
+    return true;
+  }
+
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const kindOf = (p) => POINT_KINDS[p.kind] ? p.kind : 'other';
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function pointDistance(p) {
+    const from = state.mode === 'demo' ? state : realFix;
+    if (!from) return 'distanza: serve il GPS';
+    const brg = initialBearing(from.lat, from.lon, p.lat, p.lon);
+    return `${fmtDist(haversineKm(from.lat, from.lon, p.lat, p.lon))} • ${Math.round(brg) % 360}° ${cardinal(brg)}`;
+  }
+
+  function renderPoints() {
+    pointsLayer.clearLayers();
+    const list = $('points-list');
+    list.textContent = '';
+    if (!points.length) {
+      list.appendChild(el('div', 'points-empty', 'Nessun punto salvato. Salva la posizione attuale, oppure tocca la mappa e poi "Salva".'));
+    }
+    points.forEach(p => {
+      const emoji = POINT_KINDS[kindOf(p)][0];
+
+      const icon = L.divIcon({ className: '', html: `<div class="point-marker">${emoji}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+      L.marker([p.lat, p.lon], { icon, title: p.name }).on('click', () => showPoint(p)).addTo(pointsLayer);
+
+      const row = el('div', 'point-row');
+      const open = el('button', 'point-open');
+      const text = el('div', 'point-text');
+      const dist = el('div', 'point-info tabular', pointDistance(p));
+      dist.dataset.pid = p.id;
+      text.append(el('div', 'point-name', p.name), dist);
+      if (p.note) text.appendChild(el('div', 'point-info', p.note));
+      open.append(el('span', 'point-icon', emoji), text);
+      open.addEventListener('click', () => { closePoints(); showPoint(p); centerAboveSheet(p); });
+      const edit = el('button', 'chip-btn', 'Modifica');
+      edit.addEventListener('click', () => editPoint(p));
+      row.append(open, edit);
+      list.appendChild(row);
+    });
+    $('btn-export-points').disabled = !points.length;
+    syncSaveButton();
+  }
+
+  function updatePointDistances() {
+    if (!$('points-overlay').classList.contains('open')) return;
+    $('points-list').querySelectorAll('[data-pid]').forEach(n => {
+      const p = points.find(x => x.id === n.dataset.pid);
+      if (p) n.textContent = pointDistance(p);
+    });
+  }
+
+  function showPoint(p) {
+    inspectPoint(p.lat, p.lon, p.name, p);
+  }
+
+  // On phones the sheet covers the lower half of the map: centre in the visible part
+  function centerAboveSheet(p) {
+    const zoom = Math.max(map.getZoom(), 15);
+    const box = document.querySelector('.map-sheet').getBoundingClientRect();
+    const height = map.getSize().y;
+    const covered = box.top > height * 0.3 ? height - box.top : 0;
+    map.setView(map.unproject(map.project([p.lat, p.lon], zoom).add([0, covered / 2]), zoom), zoom);
+  }
+
+  function syncSaveButton() {
+    const saved = state.inspected && points.some(p => p.id === state.inspected.savedId);
+    $('btn-ins-save').textContent = saved ? 'Modifica' : 'Salva';
+  }
+
+  function openPoints() {
+    $('points-list-view').style.display = '';
+    $('point-form').style.display = 'none';
+    draft = null;
+    $('points-overlay').classList.add('open');
+    updatePointDistances();
+  }
+  function closePoints() {
+    $('points-overlay').classList.remove('open');
+    draft = null;
+  }
+
+  function editPoint(p) {
+    const saved = points.some(x => x.id === p.id);
+    draft = { source: p, id: saved ? p.id : null, kind: kindOf(p) };
+    $('point-form-title').textContent = saved ? 'Modifica punto' : 'Nuovo punto';
+    $('point-form-coords').textContent = fmtDD(p.lat, p.lon) + (p.acc != null ? ` (±${Math.round(p.acc)} m)` : '');
+    $('point-name').value = p.name || '';
+    $('point-note').value = p.note || '';
+    $('btn-delete-point').style.display = saved ? '' : 'none';
+    syncKinds();
+    $('points-list-view').style.display = 'none';
+    $('point-form').style.display = '';
+    $('points-overlay').classList.add('open');
+  }
+
+  Object.entries(POINT_KINDS).forEach(([key, [emoji, label]]) => {
+    const b = el('button', 'chip-btn', `${emoji} ${label}`);
+    b.type = 'button';
+    b.dataset.kind = key;
+    b.addEventListener('click', () => { draft.kind = key; syncKinds(); });
+    $('point-kinds').appendChild(b);
+  });
+  function syncKinds() {
+    $('point-kinds').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.kind === draft.kind);
+      b.setAttribute('aria-pressed', b.dataset.kind === draft.kind);
+    });
+  }
+
+  $('point-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const src = draft.source;
+    const p = {
+      id: draft.id || newId(),
+      name: $('point-name').value.trim() || POINT_KINDS[draft.kind][1],
+      note: $('point-note').value.trim(),
+      kind: draft.kind,
+      lat: src.lat, lon: src.lon, elev: src.elev ?? null,
+      time: src.time || Date.now()
+    };
+    const next = draft.id ? points.map(x => x.id === p.id ? p : x) : [...points, p];
+    if (!commitPoints(next)) return;
+    const ins = state.inspected;
+    if (ins && (ins === src || ins.savedId === p.id)) {
+      ins.savedId = p.id;
+      ins.name = p.name;
+      updateInspectorUI();
+      syncSaveButton();
+    }
+    toast('Punto salvato');
+    openPoints();
+  });
+
+  $('btn-delete-point').addEventListener('click', () => {
+    const p = points.find(x => x.id === draft.id);
+    if (!p || !confirm(`Eliminare "${p.name}"?`)) return;
+    if (!commitPoints(points.filter(x => x !== p))) return;
+    if (state.inspected?.savedId === p.id) clearInspector();
+    toast('Punto eliminato');
+    openPoints();
+  });
+
+  $('btn-save-here').addEventListener('click', () => {
+    if (!navigator.geolocation) { toast('GPS non disponibile'); return; }
+    const btn = $('btn-save-here');
+    btn.disabled = true;
+    btn.textContent = 'Ricerca posizione...';
+    const done = () => { btn.disabled = false; btn.textContent = 'Salva posizione attuale'; };
+    navigator.geolocation.getCurrentPosition((pos) => {
+      done();
+      noteRealFix(pos);
+      // The panel may have been closed or moved on while waiting
+      if (!$('points-overlay').classList.contains('open') || draft) return;
+      editPoint({ lat: realFix.lat, lon: realFix.lon, elev: realFix.alt, acc: realFix.acc, time: realFix.time });
+    }, (err) => {
+      done();
+      toast(err.code === 1 ? 'Permesso posizione negato' : 'Posizione GPS non trovata');
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  });
+
+  $('btn-ins-save').addEventListener('click', () => {
+    if (!state.inspected) return;
+    const saved = points.find(p => p.id === state.inspected.savedId);
+    if (saved) editPoint(saved);
+    else {
+      if (state.inspected.name === 'Punto sulla mappa') state.inspected.name = '';
+      editPoint(state.inspected);
+      state.inspected.name = state.inspected.name || 'Punto sulla mappa';
+    }
+  });
+  $('btn-open-points').addEventListener('click', openPoints);
+  $('btn-close-points').addEventListener('click', closePoints);
+  $('btn-cancel-point').addEventListener('click', openPoints);
+
+  // GPX backup, readable by other hiking apps too
+  const xmlEsc = (s) => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  function pointsToGPX() {
+    const wpts = points.map(p => `  <wpt lat="${p.lat}" lon="${p.lon}">\n`
+      + (p.elev != null ? `    <ele>${p.elev}</ele>\n` : '')
+      + (p.time ? `    <time>${new Date(p.time).toISOString()}</time>\n` : '')
+      + `    <name>${xmlEsc(p.name)}</name>\n`
+      + (p.note ? `    <desc>${xmlEsc(p.note)}</desc>\n` : '')
+      + `    <type>${kindOf(p)}</type>\n  </wpt>`).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Quickgets Geo" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n</gpx>\n`;
+  }
+
+  function gpxToPoints(text) {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length || doc.documentElement.localName !== 'gpx') throw new Error('not a GPX');
+    return [...doc.getElementsByTagNameNS('*', 'wpt')].map(w => {
+      const get = (t) => [...w.children].find(c => c.localName === t)?.textContent.trim() || '';
+      const type = get('type');
+      const time = Date.parse(get('time'));
+      return {
+        id: newId(),
+        name: get('name').slice(0, 60) || 'Punto importato',
+        note: (get('desc') || get('cmt')).slice(0, 500),
+        kind: POINT_KINDS[type] ? type : 'other',
+        lat: parseFloat(w.getAttribute('lat')), lon: parseFloat(w.getAttribute('lon')),
+        elev: get('ele') !== '' && Number.isFinite(+get('ele')) ? +get('ele') : null,
+        time: Number.isFinite(time) ? time : Date.now()
+      };
+    }).filter(validPoint);
+  }
+
+  $('btn-export-points').addEventListener('click', async () => {
+    const name = `quickgets-punti-${new Date().toISOString().slice(0, 10)}.gpx`;
+    const file = new File([pointsToGPX()], name, { type: 'application/gpx+xml' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = el('a');
+    a.href = URL.createObjectURL(file);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  });
+
+  $('btn-import-points').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let found;
+    try { found = gpxToPoints(await file.text()); }
+    catch { toast('File GPX non valido'); return; }
+    const key = (p) => `${p.name}|${p.lat.toFixed(5)}|${p.lon.toFixed(5)}`;
+    const seen = new Set(points.map(key));
+    const fresh = found.filter(p => !seen.has(key(p)) && seen.add(key(p)));
+    if (!fresh.length) { toast(found.length ? 'Punti già presenti' : 'Nessun punto nel file'); return; }
+    if (commitPoints([...points, ...fresh])) toast(`Punti importati: ${fresh.length}`);
+  });
+
+  // ==================== SOS ====================
+  let sosWatch = null, sosTimer = null, sosError = '';
+
+  function openSOS() {
+    $('sos-overlay').classList.add('open');
+    sosError = '';
+    if (!navigator.geolocation) sosError = 'GPS non supportato';
+    else if (sosWatch == null) {
+      // Own watch, so SOS works even when the app is in Demo mode
+      sosWatch = navigator.geolocation.watchPosition(
+        (pos) => { sosError = ''; noteRealFix(pos); },
+        (err) => {
+          sosError = err.code === 1 ? 'Permesso posizione negato: attivalo in Impostazioni' : 'Segnale GPS assente: spostati all\'aperto';
+          updateSOS();
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+      );
+    }
+    clearInterval(sosTimer);
+    sosTimer = setInterval(updateSOS, 1000);
+    updateSOS();
+  }
+  function closeSOS() {
+    $('sos-overlay').classList.remove('open');
+    clearInterval(sosTimer);
+    if (sosWatch != null) { navigator.geolocation.clearWatch(sosWatch); sosWatch = null; }
+  }
+
+  function fmtAge(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 10) return 'adesso';
+    if (s < 60) return `${s} secondi fa`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return m === 1 ? '1 minuto fa' : `${m} minuti fa`;
+    return `${Math.floor(m / 60)} h ${m % 60} min fa`;
+  }
+
+  function updateSOS() {
+    if (!$('sos-overlay').classList.contains('open')) return;
+    const f = realFix, st = $('sos-status');
+    ['btn-sos-sms', 'btn-sos-share', 'btn-sos-copy'].forEach(id => { $(id).disabled = !f; });
+    let cls, msg;
+    if (!f) {
+      cls = sosError ? 'err' : 'warn';
+      msg = sosError || 'Ricerca posizione GPS...';
+    } else {
+      const age = Date.now() - f.time;
+      const old = age > 120000;
+      cls = old || sosError || f.acc > 100 ? 'warn' : 'ok';
+      msg = `${old ? 'ATTENZIONE, posizione vecchia' : 'Posizione GPS'}: ${fmtAge(age)}, precisione ±${Math.round(f.acc)} m`;
+      if (sosError) msg += `. ${sosError}`;
+    }
+    st.className = 'sos-status ' + cls;
+    if (st.textContent !== msg) st.textContent = msg;
+    $('sos-coords').textContent = f ? fmtDD(f.lat, f.lon) : '--';
+    $('sos-dms').textContent = f ? fmtDMS(f.lat, f.lon) : '';
+    $('sos-utm').textContent = f ? `UTM ${fmtUTM(f.lat, f.lon)}` : '';
+    $('sos-extra').textContent = f && f.alt != null ? `Quota GPS ${Math.round(f.alt)} m` : '';
+  }
+
+  function sosMessage() {
+    const f = realFix;
+    const when = new Date(f.time).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `SOS, ho bisogno di aiuto. La mia posizione GPS: ${fmtDD(f.lat, f.lon)} `
+      + `(precisione ${Math.round(f.acc)} m${f.alt != null ? `, quota ${Math.round(f.alt)} m` : ''}, rilevata ${when}). `
+      + `Mappa: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lon.toFixed(6)}`;
+  }
+
+  $('btn-sos').addEventListener('click', openSOS);
+  $('btn-close-sos').addEventListener('click', closeSOS);
+  $('btn-sos-sms').addEventListener('click', () => { location.href = `sms:?&body=${encodeURIComponent(sosMessage())}`; });
+  $('btn-sos-copy').addEventListener('click', () => copyText(sosMessage()));
+  $('btn-sos-share').addEventListener('click', async () => {
+    const text = sosMessage();
+    if (!navigator.share) { copyText(text); return; }
+    try { await navigator.share({ text }); } catch {}
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if ($('sos-overlay').classList.contains('open')) closeSOS();
+    else closePoints();
+  });
+
+  renderPoints();
 
   // ==================== SERVICE WORKER ====================
   if ('serviceWorker' in navigator) {

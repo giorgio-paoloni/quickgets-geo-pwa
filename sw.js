@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickgets-geo-v2';
+const CACHE_NAME = 'quickgets-geo-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -7,9 +7,19 @@ const STATIC_ASSETS = [
   './icon-512.png'
 ];
 
+// The app cannot start without Leaflet: keep it available offline from the first visit
+const LIBRARIES = [
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // 'reload' skips the HTTP cache, so an update never stores old files
+      await cache.addAll(STATIC_ASSETS.map((u) => new Request(u, { cache: 'reload' })));
+      await Promise.all(LIBRARIES.map((u) => cache.add(u).catch(() => {})));
+    })
   );
   self.skipWaiting();
 });
